@@ -250,12 +250,15 @@ export default function ActivityPage() {
 
   // Group items by day
   const groupedByDay = items.reduce<Record<string, ActivityItem[]>>((acc, item) => {
-    const day = new Date(item.timestamp).toLocaleDateString("en-US", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    const day = new Date(item.timestamp).toLocaleDateString(
+      process.env.NEXT_PUBLIC_OPTIO_JA_PREVIEW === "1" ? "ja-JP" : "en-US",
+      {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      },
+    );
     if (!acc[day]) acc[day] = [];
     acc[day].push(item);
     return acc;

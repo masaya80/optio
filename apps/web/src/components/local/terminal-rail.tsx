@@ -1,5 +1,6 @@
 "use client";
 
+import { japanesePreview, sampleText } from "@/ja/translate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useWorkSession } from "@/components/work-detail/session-context";
@@ -120,7 +121,7 @@ export function TerminalRail({ onNavigate }: { onNavigate?: () => void }) {
     const q = search.trim().toLowerCase();
     if (!q) return terminals;
     return terminals.filter((t) =>
-      `${t.title} ${t.dir} ${hostName.get(t.hostId) ?? ""} ${workLinksSearchText(collectWorkLinks(t))}`
+      `${t.title} ${japanesePreview ? (sampleText(t.title) ?? "") : ""} ${t.dir} ${hostName.get(t.hostId) ?? ""} ${workLinksSearchText(collectWorkLinks(t))}`
         .toLowerCase()
         .includes(q),
     );
@@ -419,7 +420,16 @@ export function TerminalRail({ onNavigate }: { onNavigate?: () => void }) {
                                 isWaitingOnYou(t) && "animate-pulse",
                               )}
                             />
-                            <span className="truncate text-[13px] font-medium">{t.title}</span>
+                            <span
+                              className={cn(
+                                "text-[13px] font-medium",
+                                japanesePreview ? "line-clamp-3 leading-relaxed" : "truncate",
+                              )}
+                            >
+                              {japanesePreview
+                                ? (sampleText(t.title)?.replace(/^サンプル · /, "") ?? t.title)
+                                : t.title}
+                            </span>
                             {inSplit && (
                               <Columns2
                                 className="h-3 w-3 shrink-0 text-primary"

@@ -12,7 +12,7 @@ export function useSidebarDrawer(
     if (!open || !window.matchMedia("(max-width: 767px)").matches) return;
     const previous = document.activeElement as HTMLElement | null;
     const sidebar = ref.current;
-    sidebar?.querySelector<HTMLButtonElement>('[aria-label="Close menu"]')?.focus();
+    sidebar?.querySelector<HTMLButtonElement>("[data-close-menu]")?.focus();
     return () => {
       if (previous?.isConnected) previous.focus();
     };

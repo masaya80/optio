@@ -1,3 +1,4 @@
+import { japanesePreview, localize } from "@/ja/translate";
 import { useEffect } from "react";
 import { create } from "zustand";
 
@@ -23,6 +24,7 @@ export const useTitleStore = create<TitleState>((set) => ({
 }));
 
 function apply(title: string | undefined, badge: number) {
+  if (japanesePreview && title) title = localize(title);
   const base = title ? `${title} — ${SUFFIX}` : SUFFIX;
   document.title = badge > 0 ? `(${badge}) ${base}` : base;
 }

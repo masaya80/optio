@@ -169,7 +169,7 @@ export function OptioConversation({
           navigation.current.backToChat();
           requestAnimationFrame(() =>
             panelRef.current
-              ?.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+              ?.querySelector<HTMLButtonElement>(`button[data-session-menu="${label}"]`)
               ?.focus(),
           );
           return;
@@ -563,6 +563,7 @@ export function OptioConversation({
             "flex items-center gap-1.5 text-xs",
             view === "details" && "bg-primary/10 text-primary",
           )}
+          data-session-menu="Session details"
           aria-label="Session details"
           aria-expanded={view === "details"}
           onClick={showDetails}

@@ -1,4 +1,5 @@
 "use client";
+import { japanesePreview, sampleText } from "@/ja/translate";
 import { Combobox } from "@/components/ui/combobox";
 
 import { workHref } from "@/lib/work-href";
@@ -1468,6 +1469,16 @@ export function WorkForm({ edit }: { edit?: EditTarget } = {}) {
                         }
                         className="min-h-36"
                       />
+                    )}
+                    {japanesePreview && !isCommand(draft) && sampleText(draft.prompt) && (
+                      <p
+                        lang="ja"
+                        className="mt-2 text-sm text-text-muted leading-relaxed"
+                        translate="no"
+                      >
+                        <strong>サンプルの日本語訳　</strong>
+                        {sampleText(draft.prompt)}
+                      </p>
                     )}
                     {draft.when !== "manual" && (
                       <div className="mt-2">

@@ -97,6 +97,7 @@ export function SidebarHeader({
           <button
             type="button"
             onClick={onNavigate}
+            data-close-menu
             aria-label="Close menu"
             className="grid h-9 w-9 place-items-center rounded-lg text-text-muted hover:bg-bg-hover md:hidden"
           >

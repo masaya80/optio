@@ -50,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Default to dark; ThemeProvider applies the correct class on mount
   return (
     <html
-      lang="en"
+      lang={process.env.NEXT_PUBLIC_OPTIO_JA_PREVIEW === "1" ? "ja" : "en"}
       className={`dark ${sora.variable} ${ibmPlexMono.variable}`}
       suppressHydrationWarning
     >

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { japanesePreview, sampleText } from "@/ja/translate";
 import { toast } from "sonner";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ export function TitleEditor({
 }) {
   const [draft, setDraft] = useState(title);
   const [editing, setEditing] = useState(false);
+  const displayTitle = japanesePreview && !editing ? (sampleText(draft) ?? draft) : draft;
   const cancelled = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const spanRef = useRef<HTMLSpanElement>(null);
@@ -80,14 +82,15 @@ export function TitleEditor({
     <span className={cn("relative inline-flex min-w-0", className)}>
       <span
         ref={spanRef}
+        translate="no"
         aria-hidden
         className={cn("invisible absolute whitespace-pre pointer-events-none", inputClassName)}
       >
-        {draft || " "}
+        {displayTitle || " "}
       </span>
       <input
         ref={inputRef}
-        value={draft}
+        value={displayTitle}
         onChange={(e) => setDraft(e.target.value)}
         onFocus={() => setEditing(true)}
         onBlur={save}

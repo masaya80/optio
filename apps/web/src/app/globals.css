@@ -720,3 +720,13 @@ html.light .recharts-custom-tooltip {
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* Preserve readable Japanese labels when the controls wrap on narrow devices. */
+html:lang(ja) body {
+  font-family: var(--font-sora), "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  line-break: strict;
+}
+html:lang(ja) :is(button, label, h1, h2, h3) {
+  word-break: auto-phrase;
+  text-wrap: pretty;
+}

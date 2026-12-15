@@ -1,5 +1,6 @@
 "use client";
 
+import { japanesePreview, localize } from "@/ja/translate";
 import { workHref } from "@/lib/work-href";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -153,7 +154,11 @@ function WorkList() {
             ...(r.links ?? []).flatMap((link) => [link.label, link.url]),
           ]
             .filter(Boolean)
-            .some((s) => String(s).toLowerCase().includes(needle))),
+            .some(
+              (s) =>
+                String(s).toLowerCase().includes(needle) ||
+                (japanesePreview && localize(String(s)).toLowerCase().includes(needle)),
+            )),
     );
   }, [scopedRows, view, q, statusFilter]);
   const viewCount = (id: WorkView) => scopedRows.filter((r) => inView(r, id)).length;

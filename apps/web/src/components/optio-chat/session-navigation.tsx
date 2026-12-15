@@ -188,6 +188,7 @@ export function SessionNavigation({
     <div ref={ref} className="flex min-w-0 flex-1 items-center gap-1">
       <button
         type="button"
+        data-session-menu="All sessions"
         aria-label="All sessions"
         aria-expanded={browsing}
         aria-description={activity || undefined}

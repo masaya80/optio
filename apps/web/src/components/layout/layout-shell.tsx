@@ -1,6 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { installJapanesePreview } from "@/ja/display";
+import { japanesePreview } from "@/ja/translate";
+import { Suspense, useCallback, useEffect, useSyncExternalStore, useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useLocalFeedStore } from "@/components/local/local-feed";
@@ -22,7 +24,29 @@ import { NoWorkspace } from "./no-workspace";
 import { useCurrentUserStore } from "@/hooks/use-current-user";
 import { useWorkspaceSync } from "@/hooks/use-workspace-sync";
 
+// A streamed Suspense boundary can still be hydrating after the shell has mounted.
+// Only the local preview mounts its translatable UI on the client.
+const subscribe = () => () => {};
 export function LayoutShell({ children }: { children: React.ReactNode }) {
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => !japanesePreview,
+  );
+  useEffect(() => {
+    if (japanesePreview && ready) return installJapanesePreview();
+    return undefined;
+  }, [ready]);
+  if (!ready)
+    return (
+      <div className="p-6 text-sm text-text-muted" role="status">
+        読み込み中…
+      </div>
+    );
+  return <WorkspaceShell>{children}</WorkspaceShell>;
+}
+
+function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   // Another tab's workspace switch is this tab's too: every call sends it.
   useWorkspaceSync();
