@@ -54,6 +54,41 @@ export function WelcomeHero({
   const [checklistShowing, setChecklistShowing] = useState(true);
   const hasRepos = repoCount > 0;
 
+  if (process.env.NEXT_PUBLIC_OPTIO_LOCAL_FIRST === "1") {
+    const ja = process.env.NEXT_PUBLIC_OPTIO_JA_PREVIEW === "1";
+    return (
+      <section className="page-column py-8 space-y-6">
+        <h1 className="text-2xl font-semibold text-text-heading">
+          {ja ? "手元のマシンで作業を始める" : "Start work on your machine"}
+        </h1>
+        <p className="max-w-2xl text-text-muted leading-relaxed">
+          {ja
+            ? "新規作成で、接続したマシンと作業フォルダを選び、使いたいエージェントに指示を入力してください。実行する前に、フォルダと権限を確認してください。"
+            : "Choose a paired machine, working directory and agent in New work. Review the directory and permissions before starting."}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <QuickLink
+            icon={Bot}
+            label={ja ? "新規作成" : "New work"}
+            description={ja ? "作業を依頼する" : "Describe what to do"}
+            href="/work/new"
+          />
+          <QuickLink
+            icon={Container}
+            label={ja ? "マシン" : "Machines"}
+            description={ja ? "接続状態と作業フォルダを確認する" : "Check connections and folders"}
+            href="/machines"
+          />
+        </div>
+        <Link className="text-sm text-primary hover:underline" href="/setup">
+          {ja
+            ? "サーバー側で使うGitやAIの認証を設定"
+            : "Set up Git and agent credentials for pod work"}
+        </Link>
+      </section>
+    );
+  }
+
   const steps = [
     {
       num: 1,

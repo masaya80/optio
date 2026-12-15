@@ -6,7 +6,9 @@ import samples from "./samples.json";
 
 export const japanesePreview = process.env.NEXT_PUBLIC_OPTIO_JA_PREVIEW === "1";
 const labels = new Map(Object.entries({ ...settings, ...sessions, ...form, ...common }));
-const examples = new Map(Object.entries(samples));
+const localFirst = process.env.NEXT_PUBLIC_OPTIO_LOCAL_FIRST === "1";
+const examples = new Map(localFirst ? [] : Object.entries(samples));
+if (localFirst) labels.set("Local Dev", "ローカル環境");
 function normalized(s: string) {
   return s.trim().replace(/\s+/g, " ");
 }
