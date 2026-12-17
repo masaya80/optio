@@ -94,6 +94,11 @@ test.describe("New work form creates every kind", () => {
     await who(page, "OpenAI Codex").click();
     await prompt(page).fill("Fix the thing [[mock:pr]]");
     await nameInput(page).fill(named("task"));
+    await page.goto("/work");
+    await open(page);
+    await expect(prompt(page)).toHaveValue("Fix the thing [[mock:pr]]");
+    await expect(nameInput(page)).toHaveValue(named("task"));
+    await expect(who(page, "OpenAI Codex")).toHaveAttribute("aria-pressed", "true");
     await expect(submit(page)).toHaveText(/Start work \(opens a PR\)/);
     await submit(page).click();
     await expect(page).toHaveURL(/\/work\/[0-9a-f-]{36}$/, { timeout: 30_000 });
@@ -103,6 +108,10 @@ test.describe("New work form creates every kind", () => {
     expect(task.title).toBe(named("task"));
     expect(task.agentType).toBe("codex");
     expect(task.prompt).toBe("Fix the thing [[mock:pr]]");
+    await open(page);
+    await expect(prompt(page)).toHaveValue("");
+    await expect(nameInput(page)).toHaveValue(named("task"));
+    await expect(who(page, "OpenAI Codex")).toHaveAttribute("aria-pressed", "true");
     expect(task.repoUrl).toBe("https://github.com/e2e-org/e2e-repo");
   });
 

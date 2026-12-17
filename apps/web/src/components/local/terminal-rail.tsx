@@ -421,6 +421,9 @@ export function TerminalRail({ onNavigate }: { onNavigate?: () => void }) {
                               )}
                             />
                             <span
+                              translate={
+                                process.env.NEXT_PUBLIC_OPTIO_LOCAL_FIRST === "1" ? "no" : undefined
+                              }
                               className={cn(
                                 "text-[13px] font-medium",
                                 japanesePreview ? "line-clamp-3 leading-relaxed" : "truncate",

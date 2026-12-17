@@ -72,6 +72,7 @@ export function WorkRowView({ row, whereLabel }: { row: WorkRow; whereLabel?: st
         <div className="flex items-center gap-2 min-w-0">
           <Link
             href={workHref(row.href)}
+            translate={process.env.NEXT_PUBLIC_OPTIO_LOCAL_FIRST === "1" ? "no" : undefined}
             className="min-w-0 truncate text-sm font-medium text-text-heading after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-primary focus-visible:after:-outline-offset-2"
           >
             {row.name}

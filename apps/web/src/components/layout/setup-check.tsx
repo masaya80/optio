@@ -9,8 +9,9 @@ export function SetupCheck() {
   const router = useRouter();
 
   useEffect(() => {
-    // Don't redirect if already on setup page
-    if (pathname === "/setup") return;
+    // Optio Local uses the paired machine's CLI login. The pod credential
+    // wizard is still available at /setup. This does not change authentication.
+    if (pathname === "/setup" || process.env.NEXT_PUBLIC_OPTIO_LOCAL_FIRST === "1") return;
 
     api
       .getSetupStatus()

@@ -69,10 +69,10 @@ function WorkList() {
   const view = VIEWS.some((v) => v.id === initial) ? initial! : "active";
   // Keep the selected layout in the URL when visiting other tabs. Only Active
   // has a board, so definitions and historical runs always keep their list.
-  const board = view === "active" && params.get("layout") === "board";
+  const board = view === "active" && params.get("layout") !== "list";
   const setLayout = (layout: "list" | "board") => {
     const next = new URLSearchParams(params.toString());
-    if (layout === "board") next.set("layout", layout);
+    if (layout === "list") next.set("layout", layout);
     else next.delete("layout");
     router.replace(next.size ? `/work?${next}` : "/work", { scroll: false });
   };
@@ -207,7 +207,6 @@ function WorkList() {
       <PageHeader
         icon={Terminal}
         title="Work"
-        description="A clear view of what’s moving and what needs your attention."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ButtonLink href="/work/deliveries" variant="ghost" size="sm">

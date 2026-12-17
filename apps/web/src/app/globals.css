@@ -730,3 +730,27 @@ html:lang(ja) :is(button, label, h1, h2, h3) {
   word-break: auto-phrase;
   text-wrap: pretty;
 }
+
+/* Reduce whitespace across the workspace without scaling text, controls or terminals. */
+[data-density="compact"] {
+  & .page-column {
+    padding-inline: 1rem;
+    padding-block: 0.75rem;
+  }
+
+  & :is(.p-3, .p-4, .p-5, .p-6):where(article, section, div, nav, aside) {
+    padding: 0.5rem;
+  }
+
+  & :is(.gap-3, .gap-4, .gap-5, .gap-6, .gap-8) {
+    gap: 0.5rem;
+  }
+
+  & :is(.mb-4, .mb-5, .mb-6, .mb-8) {
+    margin-bottom: 0.75rem;
+  }
+
+  & :is(.mt-4, .mt-5, .mt-6, .mt-8) {
+    margin-top: 0.75rem;
+  }
+}
