@@ -9,6 +9,10 @@ export default function NewWorkPage() {
   usePageTitle("New work");
   // A viewer who follows an old link or types the URL gets the reason, not a
   // form that fails on submit.
-  const { canMutate } = useCurrentUser();
-  return canMutate ? <WorkForm /> : <ViewerReadOnlyNotice />;
+  const { canMutate, userId, user, authDisabled } = useCurrentUser();
+  const draftKey =
+    authDisabled || userId
+      ? JSON.stringify(["optio.newWork.v1", authDisabled ? "local" : userId, user?.workspaceId])
+      : undefined;
+  return canMutate ? <WorkForm key={draftKey} draftKey={draftKey} /> : <ViewerReadOnlyNotice />;
 }

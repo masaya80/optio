@@ -6,6 +6,7 @@ import { workHref } from "@/lib/work-href";
 import {
   useCallback,
   useEffect,
+  useContext,
   useMemo,
   useReducer,
   useRef,
@@ -62,7 +63,7 @@ import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { ModeCard } from "@/components/mode-card";
 import { NumberInput } from "@/components/number-input";
-import { useWorkLayout, type WorkLayout } from "./use-work-layout";
+import { LayoutContext, type WorkLayout } from "./use-work-layout";
 import { WorkSection as Section } from "./work-section";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/input";
@@ -152,6 +153,7 @@ import {
   asksForPrompt,
   isCommand,
 } from "./model";
+import { readDraft, saveDraft } from "./draft-storage";
 import { createWork, rememberWorkDefaults, updateWork } from "./submit";
 import { detailHref, type EditTarget } from "./load";
 import { OwnerRow, SignInRow } from "./who-extras";
@@ -278,22 +280,23 @@ const THEN_CARDS: Record<
  * fixed for the edit (`kindLock`); everything inside it is fair game, and
  * Save patches the row and its trigger in place.
  */
-export function WorkForm({ edit }: { edit?: EditTarget } = {}) {
+export function WorkForm({ edit, draftKey }: { edit?: EditTarget; draftKey?: string } = {}) {
   const router = useRouter();
   const locked = edit?.kind ?? null;
   const { features, loaded: featuresLoaded } = useFeatures();
   const examples = useMemo(() => presetsFor(features), [features]);
   // Apply the deployment's choices to all new drafts, including presets and
   // asynchronously restored defaults. An edit keeps the saved definition.
+  const [restored] = useState(() => (!edit && draftKey ? readDraft(draftKey) : null));
   const [draft, setDraftRaw] = useReducer(
     (current: WorkDraft, change: (d: WorkDraft) => WorkDraft) => {
       const next = change(current);
       return edit ? next : draftForFeatures(next, features);
     },
     edit,
-    (initial) => (initial ? initial.draft : normalize(PRESETS[0].apply(EMPTY_DRAFT))),
+    (initial) => (initial ? initial.draft : (restored ?? normalize(PRESETS[0].apply(EMPTY_DRAFT)))),
   );
-  const [preset, setPreset] = useState<string | null>(edit ? null : PRESETS[0].id);
+  const [preset, setPreset] = useState<string | null>(edit || restored ? null : PRESETS[0].id);
   const [submitting, setSubmitting] = useState(false);
   // A new self-secret trigger's (Pylon, Alertmanager, Datadog, Jenkins) secret, shown
   // once before moving to the work's page.
@@ -313,9 +316,9 @@ export function WorkForm({ edit }: { edit?: EditTarget } = {}) {
   const [workCount, setWorkCount] = useState<number | null>(null);
   // The signed-in account: its provider handle (GitHub login) prefills "about
   // you" event triggers; an admin may make organization secrets.
-  const { user: me, userId, authDisabled, loaded, canManageDeploymentSecrets } = useCurrentUser();
-  const { layout, setLayout } = useWorkLayout(userId, authDisabled);
-  const compact = !edit && layout === "compact";
+  const { user: me, userId, loaded, canManageDeploymentSecrets } = useCurrentUser();
+  const { layout, setLayout } = useContext(LayoutContext);
+  const compact = layout === "compact";
   useEffect(() => {
     // Reconcile the initial draft and a fresh response from /api/features.
     if (!edit) setDraftRaw((current) => current);
@@ -330,7 +333,19 @@ export function WorkForm({ edit }: { edit?: EditTarget } = {}) {
   // Runtimes whose options you've changed here: switching back to one starts
   // from scratch, not your saved settings, and drops the "last settings" hint.
   const touchedRuntimes = useRef(new Set<string>());
-  const defaultsApplied = useRef(false);
+  const defaultsApplied = useRef(!!restored);
+  const createdSuccessfully = useRef(false);
+  useEffect(() => {
+    if (
+      draftKey &&
+      !edit &&
+      !createdSuccessfully.current &&
+      featuresLoaded &&
+      (restored || preset !== PRESETS[0].id || presetClicked.current)
+    ) {
+      saveDraft(draftKey, draft);
+    }
+  }, [draftKey, edit, draft, featuresLoaded, restored, preset]);
   // Set once you click an example chip: the form is then yours, even when the
   // chip is the one it opened on, and your last settings only fill blanks.
   const presetClicked = useRef(false);
@@ -703,7 +718,11 @@ export function WorkForm({ edit }: { edit?: EditTarget } = {}) {
         ? await updateWork(edit, draft, { repoUrl: effectiveRepoUrl })
         : await createWork(draft, { repoUrl: effectiveRepoUrl, autoName });
       // Remember what you picked for next time (never blocks the submit).
-      if (!edit) rememberWorkDefaults(draft);
+      if (!edit) {
+        createdSuccessfully.current = true;
+        if (draftKey) saveDraft(draftKey, { ...draft, prompt: "" });
+        rememberWorkDefaults(draft);
+      }
       toast.success(created.toast);
       if (created.trigger?.secret && isSelfSecretTriggerType(draft.when)) {
         setMintedSecret({
@@ -933,7 +952,8 @@ export function WorkForm({ edit }: { edit?: EditTarget } = {}) {
       </Link>
       {edit ? (
         <PageHeader
-          icon={Terminal}
+          icon={compact ? undefined : Terminal}
+          compact={compact}
           title="Edit work"
           description={
             <>

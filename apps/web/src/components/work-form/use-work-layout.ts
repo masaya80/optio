@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 
 export type WorkLayout = "standard" | "compact";
 
@@ -30,3 +30,8 @@ export function useWorkLayout(userId: string | null, authDisabled: boolean) {
 
   return { layout: choice?.key === key ? choice.layout : "standard", setLayout };
 }
+
+export const LayoutContext = createContext<ReturnType<typeof useWorkLayout>>({
+  layout: "standard",
+  setLayout: () => {},
+});
