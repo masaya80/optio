@@ -10,7 +10,7 @@ import { runBudgetHold, usageBudgetHold } from "./usage-budget-service.js";
  * for the DB row and publishes content-free nudges + browser status frames on
  * every transition.
  */
-import { MODEL_PROVIDER_OPTION_KEY } from "@optio/shared";
+import { promptTitle, MODEL_PROVIDER_OPTION_KEY } from "@optio/shared";
 import { providerLaunch, resolveProviderForWork } from "./model-provider-service.js";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import {
@@ -260,6 +260,7 @@ export interface CreateTerminalInput {
   dir: string;
   spec: LocalTerminalSpec;
   title?: string;
+  autoTitle?: boolean;
   spawnedBy?: LocalSpawnSource;
   blueprintId?: string;
   triggerId?: string;
@@ -353,7 +354,7 @@ export async function createTerminal(input: CreateTerminalInput): Promise<LocalT
     title,
     dir: input.dir,
     command: describeSpec(spec),
-    spec: spec,
+    spec: input.autoTitle ? { ...spec, autoTitle: true } : spec,
     state: "pending",
     pendingReason: input.hold ? "hold" : "host_offline",
     attentionState: "idle",
@@ -1308,6 +1309,33 @@ export async function handleTranscript(
   const result = await insertTranscriptEntries(hostId, terminalId, clean, false);
   if (!result) return 0;
   const { row, inserted } = result;
+  if (inserted && row.spec.autoTitle === true) {
+    // The branch setup instructions precede the user's first real turn.
+    const first = clean.find(
+      (e) =>
+        e.role === "user" &&
+        e.kind === "text" &&
+        e.text.trim() &&
+        !(row.spec.baseBranch && e.text.trim() === row.spec.prompt),
+    );
+    if (first) {
+      // A concurrent rename or another batch may already have claimed the title.
+      await db
+        .update(localTerminals)
+        .set({
+          title: promptTitle(first.text),
+          spec: sql`${localTerminals.spec} - 'autoTitle'`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(localTerminals.id, terminalId),
+            eq(localTerminals.title, row.title),
+            sql`${localTerminals.spec}->>'autoTitle' = 'true'`,
+          ),
+        );
+    }
+  }
   if (
     inserted > 0 &&
     clean.some(
@@ -1702,7 +1730,12 @@ export async function renameTerminal(
 ): Promise<LocalTerminalRow> {
   const clean = title.trim().slice(0, 200);
   if (!clean || clean === terminal.title) return terminal;
-  return (await updateTerminal(terminal.id, { title: clean })) ?? terminal;
+  const [updated] = await db
+    .update(localTerminals)
+    .set({ title: clean, spec: sql`${localTerminals.spec} - 'autoTitle'`, updatedAt: new Date() })
+    .where(eq(localTerminals.id, terminal.id))
+    .returning();
+  return updated ? notifyChanged(updated) : terminal;
 }
 
 /**

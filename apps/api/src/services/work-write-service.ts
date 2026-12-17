@@ -570,6 +570,7 @@ export async function createWork(
           workspaceId: actor.workspaceId,
           dir: spec.where.localDir,
           spec: terminalSpec,
+          autoTitle: !!spec.autoTitle && !!runtime && !prompt,
           title: spec.name.trim(),
           spawnedBy: "manual",
           modelProviderId: runtime ? modelProviderIdFrom(spec.who.agentOptions) : undefined,
@@ -591,7 +592,7 @@ export async function createWork(
         settings: settingsOf(spec, kind),
         userId: actor.userId ?? undefined,
         workspaceId: actor.workspaceId,
-        title: spec.name.trim(),
+        title: spec.autoTitle ? null : spec.name.trim(),
       });
       return made(session.id);
     }

@@ -2,7 +2,12 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { getAdapter } from "@optio/agent-adapters";
-import { DEFAULT_MAX_TURNS_CODING, getProviderCatalog, providerForAgentType } from "@optio/shared";
+import {
+  promptTitle,
+  DEFAULT_MAX_TURNS_CODING,
+  getProviderCatalog,
+  providerForAgentType,
+} from "@optio/shared";
 import { STDIN_EOF_SENTINEL } from "@optio/container-runtime";
 import { db } from "../db/client.js";
 import { interactiveSessions } from "../db/schema.js";
@@ -136,12 +141,17 @@ export async function runHarnessSession(
       if (role !== "member" && role !== "admin")
         throw new Error("The session owner no longer has permission to run work in this workspace");
     }
-    if (session.assistant && session.title === "New session") {
+    if ((session.assistant && session.title === "New session") || session.title === null) {
       await db
         .update(interactiveSessions)
-        .set({ title: prompt.replace(/\s+/g, " ").slice(0, 60) })
+        .set({ title: promptTitle(prompt) })
         .where(
-          and(eq(interactiveSessions.id, sessionId), eq(interactiveSessions.title, "New session")),
+          and(
+            eq(interactiveSessions.id, sessionId),
+            session.title === null
+              ? isNull(interactiveSessions.title)
+              : eq(interactiveSessions.title, "New session"),
+          ),
         );
     }
     const settings = await getSettings(session.workspaceId);

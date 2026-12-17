@@ -1,4 +1,5 @@
 "use client";
+import { promptTitle } from "@optio/shared";
 import { japanesePreview, sampleText } from "@/ja/translate";
 import { Combobox } from "@/components/ui/combobox";
 
@@ -573,9 +574,13 @@ export function WorkForm({ edit, draftKey }: { edit?: EditTarget; draftKey?: str
   // Named for what it is ("Job 12", "Terminal 12"), numbered after everything
   // the unified list counts; while the count is unknown (or the API predates
   // `total`) fall back to a timestamp so two unnamed rows never collide.
-  const autoName = `${KIND_WORD[kind]} ${
+  const fallbackName = `${KIND_WORD[kind]} ${
     workCount == null ? new Date().toISOString().slice(0, 16).replace("T", " ") : workCount + 1
   }`;
+  const autoName =
+    draft.runtime !== TERMINAL && asksForPrompt(draft) && kind !== "persistent-agent"
+      ? promptTitle(draft.prompt) || fallbackName
+      : fallbackName;
   const params = TRIGGER_PARAMS[draft.when];
   const isTerminal = draft.runtime === TERMINAL;
 
