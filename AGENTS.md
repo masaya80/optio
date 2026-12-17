@@ -2,6 +2,15 @@
 
 Context and conventions for AI assistants working on the Optio codebase.
 
+## 日本語版フォークでの作業
+
+このフォークでは以下の運用を優先する。開発開始前に [日本語版の開発手順](docs/fork-development.ja.md) と、手元にあれば `~/.local/share/optio-dev/docs/START.md` を読む。利用中の版、作業ブランチ、公開先を確認する。
+
+- `upstream` は本家の取得専用、`origin` は個人フォーク。`main` は本家追跡用。`custom` を独自変更の統合先とする。未統合の必須変更があるときは、その変更を含むブランチから派生させ、依存する PR を明記する。
+- 依頼ごとに専用 worktree を作る。下の本家向けコマンドの `origin/main` をそのまま日本語版の起点にしない。作業中のフォルダーや履歴を保全する。
+- 通常の確認は専用の開発環境で行う。利用版・既存の端末セッション・認証・データは保護する。下記のバックエンド変更時の再配備は開発環境を対象とする。利用版への反映、直接 push、マージ、公開はそれぞれ利用者から指示がある場合に限る。
+- コミットは Conventional Commits に沿って日本語で書く。PR は個人フォーク内のドラフトとして日本語で作成する。ユーザー固有の接続情報やデータは公開差分・画面証跡に含めない。
+
 ## Working in this repo
 
 **Work in your own git worktree, never in the main checkout.** Several agents share this repository at once, and the main checkout (`/Users/jon/repos/optio`, or wherever the repo lives) is where other agents' uncommitted work sits. Before touching a file:
