@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef, useId, type ReactNode } from "react";
+import { LayoutContext } from "../work-form/use-work-layout";
+import { useContext, useState, useEffect, useRef, useId, type ReactNode } from "react";
 import { api } from "@/lib/api-client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -23,6 +24,7 @@ export function UserMenu({
   onNavigate,
   children,
 }: { onNavigate?: () => void; children?: ReactNode } = {}) {
+  const { layout, setLayout } = useContext(LayoutContext);
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
@@ -130,6 +132,16 @@ export function UserMenu({
                 </span>
               )}
             </div>
+            <Segmented
+              aria-label="Display density"
+              value={layout}
+              onChange={setLayout}
+              className="w-full [&>button]:flex-1 [&>button]:justify-center"
+              options={[
+                { value: "standard", label: "Standard" },
+                { value: "compact", label: "Compact" },
+              ]}
+            />
             <Segmented
               aria-label="Theme"
               value={theme}

@@ -13,6 +13,7 @@ import {
   type DeploymentFeatures,
   type RemoteWorkspaceLaunch,
 } from "@optio/shared";
+import { FolderSettings, readFolders } from "./local/folder-settings";
 import { useFeatures } from "@/hooks/use-features";
 import { cn } from "@/lib/utils";
 import { Segmented } from "@/components/ui/segmented";
@@ -317,6 +318,13 @@ export function RunLocationPicker({
     [hosts, value.localHostId],
   );
   const dirs: HostDir[] = host?.dirs ?? [];
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saved, setSaved] = useState<{ id: string; folders: ReturnType<typeof readFolders> }>();
+  const hostId: string = host?.id ?? "";
+  const folders = useMemo(
+    () => (saved?.id === hostId ? saved.folders : hostId ? readFolders(hostId) : {}),
+    [hostId, saved],
+  );
   const noHosts = !loading && hosts.length === 0;
   useEffect(() => setWaitingForHost(isLocal && noHosts), [isLocal, noHosts]);
   const [addingDir, setAddingDir] = useState(false);
@@ -348,12 +356,22 @@ export function RunLocationPicker({
       ? value.localHostId
       : (hosts.find((h) => h.state === "online") ?? hosts[0]).id;
     const hostDirs: HostDir[] = hosts.find((h) => h.id === pickedHost)?.dirs ?? [];
-    const pickedDir = defaultDir(kind, hostDirs, value.localDir);
+    const preferences = pickedHost === hostId ? folders : readFolders(pickedHost);
+    // Keep an explicitly selected or restored path, even if hidden later.
+    const current = rootDirFor(hostDirs, value.localDir);
+    const pickedDir =
+      current && usableDir(kind, current)
+        ? value.localDir
+        : defaultDir(
+            kind,
+            hostDirs.filter((d) => !preferences[d.path]?.hidden),
+            "",
+          );
     if (pickedHost !== value.localHostId || pickedDir !== value.localDir) {
       onChange({ ...value, localHostId: pickedHost, localDir: pickedDir });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adopts a host and directory; `value` and `onChange` are what it writes to
-  }, [isLocal, hosts, kind, value.localHostId, value.localDir]);
+  }, [isLocal, hosts, kind, value.localHostId, value.localDir, folders, hostId]);
 
   // Tell the parent which repo the chosen directory is a checkout of. Kept
   // behind a ref so an inline callback doesn't re-fire the effect every render.
@@ -533,9 +551,31 @@ export function RunLocationPicker({
               )}
             </div>
             <div>
-              <label className="block text-sm text-text-muted mb-1.5">
-                {kind === "task" ? "Checkout" : "Directory"}
-              </label>
+              <div className="flex items-center justify-between text-sm text-text-muted mb-1.5">
+                <span>{kind === "task" ? "Checkout" : "Directory"}</span>
+                {dirs.length > 0 && (
+                  <button
+                    type="button"
+                    className="text-xs text-primary hover:underline"
+                    onClick={() => setSettingsOpen(true)}
+                  >
+                    フォルダー設定
+                  </button>
+                )}
+              </div>
+              {settingsOpen && host && (
+                <FolderSettings
+                  key={hostId}
+                  hostId={hostId}
+                  dirs={dirs}
+                  initial={folders}
+                  onClose={() => setSettingsOpen(false)}
+                  onSave={() => {
+                    setSaved({ id: hostId, folders: readFolders(hostId) });
+                    setSettingsOpen(false);
+                  }}
+                />
+              )}
               <select
                 aria-label={kind === "task" ? "Checkout" : "Directory"}
                 value={selectedDir?.path ?? value.localDir}
@@ -555,12 +595,16 @@ export function RunLocationPicker({
                         : "Pick a directory…"}
                   </option>
                 )}
-                {dirs.map((d) => (
-                  <option key={d.path} value={d.path} disabled={!usableDir(kind, d)}>
-                    {d.path}
-                    {usableDir(kind, d) ? "" : " (not a git checkout)"}
-                  </option>
-                ))}
+                {dirs
+                  .filter((d) => !folders[d.path]?.hidden || selectedPath === d.path)
+                  .sort((a, b) => Number(!!folders[b.path]?.name) - Number(!!folders[a.path]?.name))
+                  .map((d) => (
+                    <option key={d.path} value={d.path} disabled={!usableDir(kind, d)}>
+                      {folders[d.path]?.name || d.path}
+                      {folders[d.path]?.hidden ? "（非表示・選択中）" : ""}
+                      {usableDir(kind, d) ? "" : " (not a git checkout)"}
+                    </option>
+                  ))}
                 {host && !dirsLocked && <option value={ADD_DIR}>+ Add a directory…</option>}
               </select>
               {host && dirs.length === 0 && dirsLocked && (

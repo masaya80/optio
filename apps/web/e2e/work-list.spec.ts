@@ -137,18 +137,20 @@ test("Active can switch layouts without losing its filters or session links", as
   const list = layouts.getByRole("button", { name: "List" });
   const board = layouts.getByRole("button", { name: "Board" });
   const search = page.getByRole("searchbox", { name: "Search work" });
+  await expect(board).toHaveAttribute("aria-pressed", "true");
+  await list.click();
   await expect(list).toHaveAttribute("aria-pressed", "true");
   await search.fill("onboarding");
   await board.press("Enter");
   await expect(board).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/owner=organization&focus=running&layout=board/);
+  await expect(page).toHaveURL(/owner=organization&focus=running$/);
   const work = page.getByRole("group", { name: "Active work board" });
   await expect(work.getByRole("article")).toHaveCount(1);
   await expect(work.getByRole("region", { name: "Running" })).toContainText("Improve onboarding");
   await search.fill("no such session");
   await expect(page.getByRole("heading", { name: "No matching work" })).toBeVisible();
   await page.getByRole("button", { name: "Clear filters", exact: true }).first().click();
-  await expect(page).toHaveURL(/\/work\?layout=board$/);
+  await expect(page).toHaveURL(/\/work$/);
   await page.reload();
   await expect(work.getByRole("article")).toHaveCount(4);
   await expect(work.getByRole("link", { name: "Explore the new API" })).toHaveAttribute(
@@ -167,7 +169,7 @@ test("Active can switch layouts without losing its filters or session links", as
   await page.goBack();
   await expect(work).toBeVisible();
   await list.click();
-  await expect(page).toHaveURL(/\/work$/);
+  await expect(page).toHaveURL(/\/work\?layout=list$/);
   await expect(work).toHaveCount(0);
   await expect(page.getByRole("article")).toHaveCount(4);
 });

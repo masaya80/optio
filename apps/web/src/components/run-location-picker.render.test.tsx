@@ -144,3 +144,35 @@ describe("RunLocationPicker on my machine", () => {
     expect(screen.queryByRole("option", { name: /Add a directory/ })).not.toBeInTheDocument();
   });
 });
+
+it("uses names only for display, skips hidden defaults and preserves a restored subdirectory", () => {
+  const key = "optio.folder-settings.v1.h1";
+  localStorage.setItem(
+    key,
+    JSON.stringify({
+      "/old": { name: "旧", hidden: true },
+      "/web": { name: "サイト", hidden: false },
+    }),
+  );
+  try {
+    hostsState.hosts = [laptop({ dirs: [{ path: "/old" }, { path: "/web" }, { path: "/other" }] })];
+    const onChange = vi.fn();
+    const value = { ...LOCAL, localHostId: "h1" };
+    const { rerender } = render(<RunLocationPicker value={value} onChange={onChange} kind="job" />);
+    expect(onChange).toHaveBeenCalledWith({ ...value, localDir: "/web" });
+    expect(screen.getByRole("option", { name: "サイト" })).toHaveValue("/web");
+    expect(screen.queryByRole("option", { name: /旧/ })).toBeNull();
+    onChange.mockClear();
+    rerender(
+      <RunLocationPicker
+        value={{ ...value, localDir: "/old/src" }}
+        onChange={onChange}
+        kind="job"
+      />,
+    );
+    expect(screen.getByRole("option", { name: /旧/ })).toHaveValue("/old");
+    expect(onChange).not.toHaveBeenCalled();
+  } finally {
+    localStorage.removeItem(key);
+  }
+});
