@@ -1,3 +1,4 @@
+import { normalizeRepoUrl } from "@optio/shared";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,18 @@ export function readFolders(hostId: string): Preferences {
   }
 }
 
+// Display only the repository path. Remotes may include credentials or query strings.
+function repositoryPath(remote?: string) {
+  if (!remote) return "";
+  try {
+    return new URL(normalizeRepoUrl(remote)).pathname.slice(1);
+  } catch {
+    return "";
+  }
+}
+
 export function FolderSettings({
+  machineName,
   hostId,
   dirs,
   initial,
@@ -29,7 +41,8 @@ export function FolderSettings({
   onSave,
 }: {
   hostId: string;
-  dirs: { path: string }[];
+  machineName?: string;
+  dirs: { path: string; repoUrl?: string }[];
   initial: Preferences;
   onClose: () => void;
   onSave: () => void;
@@ -41,11 +54,13 @@ export function FolderSettings({
     ({ path }) => draft[path]?.name.trim().toLowerCase() || path.toLowerCase(),
   );
   const duplicate = new Set(names).size !== names.length;
-  const visible = dirs.filter(({ path }) =>
-    [path, draft[path]?.name ?? ""].some((s) =>
-      s.toLowerCase().includes(query.trim().toLowerCase()),
-    ),
-  );
+  const visible = dirs
+    .map((d) => ({ ...d, repository: repositoryPath(d.repoUrl) }))
+    .filter(({ path, repository }) =>
+      [path, repository, draft[path]?.name ?? ""].some((s) =>
+        s.toLowerCase().includes(query.trim().toLowerCase()),
+      ),
+    );
   function save() {
     const entries = dirs.flatMap(({ path }) => {
       const pref = draft[path];
@@ -63,7 +78,7 @@ export function FolderSettings({
   return (
     <Dialog
       wide
-      title="フォルダー設定"
+      title={machineName ? machineName + " のフォルダー設定" : "フォルダー設定"}
       description="このブラウザで使う名称と表示を設定します。名称が空欄の場合はパスを表示します。非表示にしてもマシンのアクセス許可は変わりません。"
       onClose={onClose}
       footer={
@@ -86,8 +101,8 @@ export function FolderSettings({
       <input
         type="search"
         className={inputClass()}
-        placeholder="名称・パスで検索"
-        aria-label="名称・パスで検索"
+        placeholder="名称・リポジトリ・パスで検索"
+        aria-label="名称・リポジトリ・パスで検索"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -95,12 +110,15 @@ export function FolderSettings({
         {visible.length === 0 && (
           <p className="text-sm text-text-muted">該当するフォルダーはありません。</p>
         )}
-        {visible.map(({ path }) => {
+        {visible.map(({ path, repository }) => {
           const pref = draft[path] ?? { name: "", hidden: false };
           const update = (change: Partial<Preference>) =>
             setDraft({ ...draft, [path]: { ...pref, ...change } });
           return (
             <div key={path} className="py-3 space-y-2">
+              {repository && (
+                <div className="break-all text-sm font-medium text-text-heading">{repository}</div>
+              )}
               <code className="block break-all text-xs text-text-muted">{path}</code>
               <div className="flex items-center gap-4">
                 <input

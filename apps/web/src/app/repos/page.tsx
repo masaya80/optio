@@ -5,13 +5,16 @@ import { ManagedChip } from "@/components/ui/managed-chip";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { api } from "@/lib/api-client";
 import Link from "next/link";
-import { FolderGit2, Lock, Globe, ChevronRight, GitBranch, Box, Plus } from "lucide-react";
+import { FolderGit2, Laptop, Lock, Globe, ChevronRight, GitBranch, Box, Plus } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { BrandIcon, type Brand } from "@/components/brand-icon";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { Panel, PanelEmpty } from "@/components/ui/panel";
-import { ButtonLink } from "@/components/ui/button";
+import { japanesePreview } from "@/ja/translate";
+import { useLocalHosts } from "@/hooks/use-local-hosts";
+import { FolderSettings, readFolders } from "@/components/local/folder-settings";
+import { Button, ButtonLink } from "@/components/ui/button";
 
 /** The git host's mark, from the repo URL (GitHub unless it says otherwise). */
 function repoBrand(repo: { repoUrl?: string; gitPlatform?: string | null }): Brand | null {
@@ -23,6 +26,57 @@ function repoBrand(repo: { repoUrl?: string; gitPlatform?: string | null }): Bra
   if (url.includes("gitlab")) return "gitlab";
   if (url.includes("bitbucket")) return "bitbucket";
   return "github";
+}
+
+type FolderHost = { id: string; name: string; dirs: { path: string; repoUrl?: string }[] };
+
+function MachineFolders() {
+  const { hosts } = useLocalHosts();
+  const [editing, setEditing] = useState<FolderHost | null>(null);
+  const machines: FolderHost[] = hosts.filter((host) => host.dirs?.length);
+  if (!machines.length && !editing) return null;
+  return (
+    <Panel title="手元のマシン" className="mb-6">
+      <div className="divide-y divide-border/60">
+        {machines.map((host) => {
+          const preferences = readFolders(host.id);
+          const named = host.dirs.filter((d) => preferences[d.path]?.name).length;
+          const hidden = host.dirs.filter((d) => preferences[d.path]?.hidden).length;
+          return (
+            <div key={host.id} className="flex flex-wrap items-center gap-3 p-4">
+              <span className="grid place-items-center w-9 h-9 rounded-xl border border-border/70 bg-bg/60 text-text-muted">
+                <Laptop className="size-4" />
+              </span>
+              <div className="min-w-0 flex-auto">
+                <h3 className="text-sm font-medium text-text-heading break-all">{host.name}</h3>
+                <p className="mt-1 text-xs text-text-muted">
+                  作業フォルダー {host.dirs.length}件 · 名称設定済み {named}件 · 非表示 {hidden}件
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-label={host.name + " の名称・表示を管理"}
+                onClick={() => setEditing(host)}
+              >
+                名称・表示を管理
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+      {editing && (
+        <FolderSettings
+          hostId={editing.id}
+          machineName={editing.name}
+          dirs={editing.dirs}
+          initial={readFolders(editing.id)}
+          onClose={() => setEditing(null)}
+          onSave={() => setEditing(null)}
+        />
+      )}
+    </Panel>
+  );
 }
 
 export default function ReposPage() {
@@ -50,11 +104,17 @@ export default function ReposPage() {
       <PageHeader
         icon={FolderGit2}
         title="Repositories"
-        description="Repos Optio can clone into a pod, open PRs against, and watch."
+        description={
+          japanesePreview
+            ? "手元の作業フォルダーの表示名と、OptioがPRを作成・追跡するリポジトリを管理します。"
+            : "Repos Optio can clone into a pod, open PRs against, and watch."
+        }
         meta={
           repos.length > 0 ? (
             <span>
-              {repos.length} repo{repos.length === 1 ? "" : "s"} · {privateCount} private
+              {japanesePreview
+                ? `接続済み ${repos.length}件 · 非公開 ${privateCount}件`
+                : `${repos.length} repo${repos.length === 1 ? "" : "s"} · ${privateCount} private`}
             </span>
           ) : null
         }
@@ -66,10 +126,13 @@ export default function ReposPage() {
         }
       />
 
+      <MachineFolders />
       {repos.length > 0 && (
         <ListToolbar
           search={{ value: query, onChange: setQuery, label: "Search repositories" }}
-          count={`${filtered.length} repositories`}
+          count={
+            japanesePreview ? `接続済み ${filtered.length}件` : `${filtered.length} repositories`
+          }
         />
       )}
       {loadError && (
@@ -89,7 +152,11 @@ export default function ReposPage() {
       ) : repos.length === 0 ? (
         <EmptyState
           icon={FolderGit2}
-          title="No repositories configured"
+          title={
+            japanesePreview
+              ? "Optioの実行環境に接続したリポジトリはありません"
+              : "No repositories configured"
+          }
           description="Add a GitHub, GitLab, or CodeCommit repo to run PR work against it."
           action={{ label: "Add Repository", href: "/repos/new" }}
         />
