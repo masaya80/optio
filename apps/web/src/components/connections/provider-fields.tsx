@@ -383,8 +383,13 @@ export function DefaultAssignmentsField({
   onChange: (next: DefaultAssignments) => void;
 }) {
   const [repos, setRepos] = useState<RepoRow[] | null>(null);
-  // The agents the deployment feature lists offer (OPTIO_RUNTIMES).
   const { features } = useFeatures();
+  // Empty means all agents. Keep existing local assignments visible until removed.
+  const agents = AGENT_TYPES.filter(
+    (a) =>
+      featureAllows("runtimes", a.value, features) ||
+      (process.env.NEXT_PUBLIC_OPTIO_LOCAL_FIRST === "1" && value.agentTypes.includes(a.value)),
+  );
   useEffect(() => {
     let live = true;
     api
@@ -464,7 +469,7 @@ export function DefaultAssignmentsField({
           Agents <span className="text-text-muted/50">(none picked = every agent)</span>
         </span>
         <div className="flex flex-wrap gap-2">
-          {AGENT_TYPES.filter((a) => featureAllows("runtimes", a.value, features)).map((agent) => {
+          {agents.map((agent) => {
             const on = value.agentTypes.includes(agent.value);
             return (
               <button

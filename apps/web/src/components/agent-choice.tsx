@@ -130,6 +130,11 @@ export function AgentChoice({
               value={runtime}
               onChange={(e) => onRuntimeChange(e.target.value)}
             >
+              {!offered.some((r) => r.value === runtime) && (
+                <option value={runtime} disabled>
+                  {label(runtime)}
+                </option>
+              )}
               {offered.map((r) => (
                 <option key={r.value} value={r.value} disabled={!!r.disabled}>
                   {label(r.value)}

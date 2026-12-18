@@ -1,6 +1,6 @@
 import { featuresFromEnv } from "@optio/shared/features";
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 
 const getConnection = vi.fn();
 const updateConnection = vi.fn();
@@ -64,6 +64,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   features = featuresFromEnv({});
 });
 
@@ -73,6 +74,18 @@ describe("ConnectionEditor's agent chips by features", () => {
     await screen.findByLabelText("Connection name");
     expect(screen.getByRole("button", { name: "OpenAI Codex" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "GitHub Copilot" })).toBeInTheDocument();
+  });
+
+  it("keeps a saved local assignment visible only until deselected", async () => {
+    vi.stubEnv("NEXT_PUBLIC_OPTIO_LOCAL_FIRST", "1");
+    features = featuresFromEnv({ OPTIO_RUNTIMES: "claude-code,codex,gemini" });
+    getConnection.mockResolvedValue({
+      connection: { ...CONN, assignments: [{ ...CONN.assignments[0], agentTypes: ["cursor"] }] },
+    });
+    render(<ConnectionEditor connectionId="c1" open onClose={vi.fn()} onSaved={vi.fn()} />);
+    const saved = await screen.findByRole("button", { name: "Cursor", pressed: true });
+    fireEvent.click(saved);
+    expect(screen.queryByRole("button", { name: "Cursor" })).not.toBeInTheDocument();
   });
 
   it("offers Claude Code and OpenCode alone under the restricted deployment", async () => {

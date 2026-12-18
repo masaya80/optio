@@ -43,6 +43,13 @@ describe("agent runtime allowlists", () => {
     renderChoice({ runtimes: [{ value: "" }, { value: "codex" }, { value: "opencode" }] });
     expect(choices()).toEqual(["Terminal", "OpenCode"]);
   });
+  it("displays a saved hidden runtime without offering it as a new choice", () => {
+    features = featuresFromEnv({ OPTIO_RUNTIMES: "claude-code,codex,gemini" });
+    renderChoice({ compact: true, runtime: "cursor" });
+    expect(screen.getByRole("combobox")).toHaveValue("cursor");
+    expect(screen.getByRole("option", { name: "Cursor" })).toBeDisabled();
+    expect(screen.queryByRole("option", { name: "OpenCode" })).not.toBeInTheDocument();
+  });
   it("applies the same list to review agents", () => {
     features = featuresFromEnv({ OPTIO_RUNTIMES: "claude-code,opencode" });
     render(<ReviewAgentChoice agentType={null} model="" onChange={vi.fn()} />);
