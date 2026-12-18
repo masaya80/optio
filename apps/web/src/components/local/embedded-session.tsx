@@ -23,7 +23,6 @@ import { TranscriptView } from "./transcript-view";
 import { SessionViewToggle } from "./session-view-toggle";
 import { canShowChat, resolveSessionView, type SessionView } from "./session-view";
 import { LocalChatComposer } from "./chat-composer";
-import { useNarrow } from "./use-narrow";
 
 const LocalTerminal = dynamic(() => import("./local-terminal").then((m) => m.LocalTerminal), {
   ssr: false,
@@ -63,7 +62,6 @@ export function EmbeddedLocalSession({
   // a live one on its terminal, and a run you watched end stays on the face
   // you were watching.
   const [viewChoice, setViewChoice] = useState<SessionView | null>(null);
-  const narrow = useNarrow();
   const viewRef = useRef<SessionView | null>(null);
   const terminalAlive =
     terminal != null && terminal.state !== "exited" && terminal.state !== "error";
@@ -194,11 +192,12 @@ export function EmbeddedLocalSession({
   const hasTranscript = transcript.entries.length > 0;
   // The machine may still be reading a finished session's conversation off disk.
   const readingTranscript = transcript.backfilling && !hasTranscript;
+  const chatAvailable = canShowChat(terminal, hasTranscript);
   const view = resolveSessionView(viewChoice, {
     isDead,
     hasTranscript,
     loaded: transcript.loaded && !readingTranscript,
-    narrow,
+    chatAvailable: chatAvailable && terminal.state !== "pending",
   });
   // The face shown while it ran — what a session you watched end stays on.
   if (!isDead) viewRef.current = view;
@@ -247,9 +246,7 @@ export function EmbeddedLocalSession({
           </span>
           <LocalSubagents key={terminal.id} terminalId={terminal.id} live={!isDead} />
           <SessionUsageChip usage={terminal.usage} collapsible className="hidden sm:inline-flex" />
-          {canShowChat(terminal, hasTranscript) && view && (
-            <SessionViewToggle view={view} onChange={setViewChoice} />
-          )}
+          {chatAvailable && view && <SessionViewToggle view={view} onChange={setViewChoice} />}
           {isQueued(terminal) && (
             <QueueActions
               terminal={terminal}

@@ -167,6 +167,8 @@ export interface WorkAgentSpec {
 /** Work described by its attributes — the body of `POST /api/work`. */
 export interface WorkSpec {
   name: string;
+  /** The user left the session name blank. */
+  autoTitle?: boolean;
   description?: string | null;
   when: WorkWhen;
   where: WorkWhereSpec;
@@ -234,4 +236,16 @@ export function slugify(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
+}
+
+/** One line from the request, without splitting a Unicode code point. */
+export function promptTitle(prompt: string): string {
+  const line = prompt
+    .trim()
+    .split(/\r?\n/, 1)[0]
+    .replace(/^#+\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const chars = Array.from(line);
+  return chars.length > 60 ? chars.slice(0, 59).join("") + "…" : line;
 }

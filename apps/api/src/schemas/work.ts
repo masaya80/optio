@@ -185,6 +185,7 @@ const remoteWorkspaceLaunch = z.object({
 export const WorkSpecSchema = z
   .object({
     name: z.string().trim().min(1).max(200),
+    autoTitle: z.boolean().optional(),
     description: z.string().max(2000).nullable().optional(),
     when: z
       .discriminatedUnion("type", [

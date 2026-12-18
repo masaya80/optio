@@ -14,7 +14,7 @@ describe("resolveSessionView", () => {
         isDead: false,
         hasTranscript: true,
         loaded: true,
-        narrow: true,
+        chatAvailable: true,
       }),
     ).toBe("screen");
   });
@@ -40,47 +40,27 @@ describe("resolveSessionView", () => {
     );
   });
 
-  it("opens a live session with a conversation on Chat on a narrow screen", () => {
-    expect(
-      resolveSessionView(null, { isDead: false, hasTranscript: true, loaded: true, narrow: true }),
-    ).toBe("transcript");
+  it("opens live conversations on Chat at any width", () => {
+    expect(resolveSessionView(null, { isDead: false, hasTranscript: true, loaded: true })).toBe(
+      "transcript",
+    );
   });
 
-  it("waits for the transcript fetch on a narrow screen, even while live", () => {
-    expect(
-      resolveSessionView(null, {
-        isDead: false,
-        hasTranscript: false,
-        loaded: false,
-        narrow: true,
-      }),
-    ).toBe(null);
-  });
-
-  it("shows the terminal on a narrow screen when there is no conversation", () => {
-    expect(
-      resolveSessionView(null, {
-        isDead: false,
-        hasTranscript: false,
-        loaded: true,
-        narrow: true,
-      }),
-    ).toBe("screen");
-  });
-
-  it("keeps the terminal for a live session on a wide screen", () => {
-    expect(
-      resolveSessionView(null, { isDead: false, hasTranscript: true, loaded: true, narrow: false }),
-    ).toBe("screen");
-  });
-
-  it("treats a finished session the same on a narrow screen", () => {
-    expect(
-      resolveSessionView(null, { isDead: true, hasTranscript: false, loaded: false, narrow: true }),
-    ).toBe(null);
-    expect(
-      resolveSessionView(null, { isDead: true, hasTranscript: false, loaded: true, narrow: true }),
-    ).toBe("screen");
+  it("opens Chat before the first message for supported agents only", () => {
+    for (const agent of ["codex", "claude-code", "gemini"]) {
+      const chatAvailable = canShowChat(
+        { state: "running", spec: { kind: "agent", agent } },
+        false,
+      );
+      expect(
+        resolveSessionView(null, {
+          isDead: false,
+          hasTranscript: false,
+          loaded: false,
+          chatAvailable,
+        }),
+      ).toBe(agent === "gemini" ? "screen" : "transcript");
+    }
   });
 });
 

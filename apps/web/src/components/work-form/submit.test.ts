@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { kindOfSpec, localAgentParams, type WorkCreated, type WorkSpec } from "@optio/shared";
+import {
+  promptTitle,
+  kindOfSpec,
+  localAgentParams,
+  type WorkCreated,
+  type WorkSpec,
+} from "@optio/shared";
 
 const api = vi.hoisted(() => ({
   createWork: vi.fn(),
@@ -323,6 +329,23 @@ describe("specFor — the draft as the five attributes", () => {
 });
 
 describe("work on a machine", () => {
+  it("only defers naming for a blank session without a user title", () => {
+    const d = draft({
+      withRepo: false,
+      runtime: "codex",
+      location: onMachine(),
+      then: "waits-for-me",
+      name: "",
+      prompt: "",
+    });
+    const ctx = { repoUrl: "", name: "Terminal 1" };
+    expect(specFor(d, ctx).autoTitle).toBe(true);
+    expect(specFor({ ...d, name: "Terminal 1" }, ctx).autoTitle).toBeUndefined();
+    expect(specFor({ ...d, prompt: "CSVを出力" }, ctx).autoTitle).toBeUndefined();
+    expect(promptTitle("  # 売上   集計  \n詳細")).toBe("売上 集計");
+    expect(promptTitle("🍎".repeat(61))).toBe("🍎".repeat(59) + "…");
+  });
+
   it("hands a session its model, effort and permission mode through its options", async () => {
     api.createWork.mockResolvedValue(made("local-terminal", "t-9", "/local/t-9"));
     const session = draft({

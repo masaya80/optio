@@ -56,7 +56,6 @@ import { TranscriptView } from "./transcript-view";
 import { SessionViewToggle } from "./session-view-toggle";
 import { canShowChat, resolveSessionView, type SessionView } from "./session-view";
 import { LocalChatComposer } from "./chat-composer";
-import { useNarrow } from "./use-narrow";
 import { Button } from "@/components/ui/button";
 import { ConfirmPopover } from "@/components/ui/confirm-popover";
 
@@ -136,7 +135,6 @@ export function TerminalPane({
   // from before transcripts were recorded). A finished session opens on it;
   // the toggle switches to the recorded screen and back.
   const [viewChoice, setViewChoice] = useState<SessionView | null>(null);
-  const narrow = useNarrow();
   const viewRef = useRef<SessionView | null>(null);
   const terminalAlive =
     terminal != null && terminal.state !== "exited" && terminal.state !== "error";
@@ -390,11 +388,12 @@ export function TerminalPane({
   // A finished session's machine may still be reading its conversation off
   // disk: hold the default view until the first entries land (or it gives up).
   const readingTranscript = transcript.backfilling && !hasTranscript;
+  const chatAvailable = canShowChat(terminal, hasTranscript);
   const view = resolveSessionView(viewChoice, {
     isDead,
     hasTranscript,
     loaded: transcript.loaded && !readingTranscript,
-    narrow,
+    chatAvailable: chatAvailable && terminal.state !== "pending",
   });
   // The face shown while it ran — what a session you watched end stays on.
   if (!isDead) viewRef.current = view;
@@ -404,7 +403,7 @@ export function TerminalPane({
   // The likeliest reason a machine never comes back: it's online under a new name.
   const onlineElsewhere = hosts.find((h) => h.id !== terminal.hostId && h.state === "online");
   const compact = chrome.paneCount > 1;
-  const viewToggle = canShowChat(terminal, hasTranscript) && view && (
+  const viewToggle = chatAvailable && view && (
     <SessionViewToggle
       view={view}
       onChange={setViewChoice}

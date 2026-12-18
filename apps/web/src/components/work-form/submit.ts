@@ -157,6 +157,9 @@ export function specFor(d: WorkDraft, ctx: { repoUrl: string; name: string }): W
   const options = setOptions(d);
   return {
     name: ctx.name,
+    ...(!d.name.trim() && (kind === "local-terminal" || kind === "pod-session") && !d.prompt.trim()
+      ? { autoTitle: true }
+      : {}),
     description: d.description.trim() || null,
     when: trigger ? { type: trigger.type, config: trigger.config } : { type: "manual" },
     where: {
