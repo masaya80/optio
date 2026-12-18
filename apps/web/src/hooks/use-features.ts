@@ -34,6 +34,15 @@ interface FeaturesState {
   reset: () => void;
 }
 
+// Limit choices in the local-first Web UI only. Keep the full runtime
+// catalog for existing records and never re-enable a server-disabled agent.
+const localRuntimes = new Set(["claude-code", "codex", "gemini"]);
+
+function webFeatures(features: DeploymentFeatures): DeploymentFeatures {
+  if (process.env.NEXT_PUBLIC_OPTIO_LOCAL_FIRST !== "1") return features;
+  return { ...features, runtimes: features.runtimes.filter((id) => localRuntimes.has(id)) };
+}
+
 /** What the server layout injected, if anything (`window.__OPTIO_CONFIG.features`). */
 function injectedFeatures(): DeploymentFeatures {
   if (typeof window === "undefined") return featuresFromEnv(process.env);
@@ -44,7 +53,7 @@ function injectedFeatures(): DeploymentFeatures {
 let inflight: Promise<void> | null = null;
 
 export const useFeaturesStore = create<FeaturesState>((set) => ({
-  features: injectedFeatures(),
+  features: webFeatures(injectedFeatures()),
   loaded: false,
   load: () => {
     if (inflight) return inflight;
@@ -53,7 +62,7 @@ export const useFeaturesStore = create<FeaturesState>((set) => ({
     // a failed request (signed out: the route needs a session).
     inflight = Promise.resolve()
       .then(() => api.getFeatures())
-      .then((res) => set({ features: normalizeFeatures(res), loaded: true }))
+      .then((res) => set({ features: webFeatures(normalizeFeatures(res)), loaded: true }))
       .catch(() => set({ loaded: true }))
       .finally(() => {
         inflight = null;
@@ -62,7 +71,7 @@ export const useFeaturesStore = create<FeaturesState>((set) => ({
   },
   reset: () => {
     inflight = null;
-    set({ features: injectedFeatures(), loaded: false });
+    set({ features: webFeatures(injectedFeatures()), loaded: false });
   },
 }));
 

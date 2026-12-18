@@ -699,9 +699,11 @@ function AgentChips({
   selected: string[];
   onToggle: (value: string) => void;
 }) {
+  const { features } = useFeatures();
+  const agents = SKILL_AGENT_TYPES.filter((a) => features.runtimes.includes(a.value));
   return (
     <div className="flex flex-wrap gap-1.5">
-      {SKILL_AGENT_TYPES.map((a) => {
+      {agents.map((a) => {
         const active = selected.includes(a.value);
         return (
           <button

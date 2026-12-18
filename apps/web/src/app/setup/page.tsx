@@ -1737,201 +1737,206 @@ export default function SetupPage() {
               </div>
 
               {/* Copilot */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-text">
-                    Copilot (GitHub) <span className="text-text-muted font-normal">— optional</span>
-                  </span>
-                  {copilotReady && (
-                    <span className="text-success text-xs flex items-center gap-1">
-                      <CheckCircle className="w-3 h-3" /> Ready
+              {features.runtimes.includes("copilot") && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-text">
+                      Copilot (GitHub){" "}
+                      <span className="text-text-muted font-normal">— optional</span>
                     </span>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs text-text-muted">
-                    Requires an active GitHub Copilot subscription. Provide a fine-grained PAT with
-                    the <strong>Copilot Requests</strong> permission, or an OAuth token (gho_).
-                    Classic PATs (ghp_) are not supported.
-                  </p>
-                  <div className="flex gap-2">
-                    <input
-                      type="password"
-                      value={copilotToken}
-                      onChange={(e) => {
-                        setCopilotToken(e.target.value);
-                        setCopilotValidated(false);
-                        setCopilotError("");
-                      }}
-                      onPaste={(e) => {
-                        const pasted = e.clipboardData.getData("text");
-                        if (pasted) {
-                          setCopilotToken(pasted);
+                    {copilotReady && (
+                      <span className="text-success text-xs flex items-center gap-1">
+                        <CheckCircle className="w-3 h-3" /> Ready
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs text-text-muted">
+                      Requires an active GitHub Copilot subscription. Provide a fine-grained PAT
+                      with the <strong>Copilot Requests</strong> permission, or an OAuth token
+                      (gho_). Classic PATs (ghp_) are not supported.
+                    </p>
+                    <div className="flex gap-2">
+                      <input
+                        type="password"
+                        value={copilotToken}
+                        onChange={(e) => {
+                          setCopilotToken(e.target.value);
                           setCopilotValidated(false);
                           setCopilotError("");
-                          setTimeout(() => validateCopilot(pasted), 100);
-                        }
-                      }}
-                      placeholder="github_pat_... or gho_..."
-                      className={inputClass({ className: "flex-1 bg-bg-card" })}
-                    />
-                    <Button
-                      variant="secondary"
-                      onClick={() => validateCopilot()}
-                      disabled={loading || !copilotToken.trim() || copilotValidated}
-                    >
-                      {loading ? <Loader2 className="animate-spin" /> : "Validate"}
-                    </Button>
+                        }}
+                        onPaste={(e) => {
+                          const pasted = e.clipboardData.getData("text");
+                          if (pasted) {
+                            setCopilotToken(pasted);
+                            setCopilotValidated(false);
+                            setCopilotError("");
+                            setTimeout(() => validateCopilot(pasted), 100);
+                          }
+                        }}
+                        placeholder="github_pat_... or gho_..."
+                        className={inputClass({ className: "flex-1 bg-bg-card" })}
+                      />
+                      <Button
+                        variant="secondary"
+                        onClick={() => validateCopilot()}
+                        disabled={loading || !copilotToken.trim() || copilotValidated}
+                      >
+                        {loading ? <Loader2 className="animate-spin" /> : "Validate"}
+                      </Button>
+                    </div>
+                    {copilotError && (
+                      <p className="text-error text-xs flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3" /> {copilotError}
+                      </p>
+                    )}
+                    {copilotValidated && (
+                      <p className="text-success text-xs flex items-center gap-1">
+                        <CheckCircle className="w-3 h-3" /> Token valid
+                      </p>
+                    )}
                   </div>
-                  {copilotError && (
-                    <p className="text-error text-xs flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" /> {copilotError}
-                    </p>
-                  )}
-                  {copilotValidated && (
-                    <p className="text-success text-xs flex items-center gap-1">
-                      <CheckCircle className="w-3 h-3" /> Token valid
-                    </p>
-                  )}
                 </div>
-              </div>
+              )}
 
               {/* OpenCode */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-text">
-                    OpenCode{" "}
-                    <span className="text-text-muted font-normal">— optional, experimental</span>
-                  </span>
-                  {opencodeReady && (
-                    <span className="text-success text-xs flex items-center gap-1">
-                      <CheckCircle className="w-3 h-3" /> Ready
+              {features.runtimes.includes("opencode") && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-text">
+                      OpenCode{" "}
+                      <span className="text-text-muted font-normal">— optional, experimental</span>
                     </span>
-                  )}
-                </div>
-                <p className="text-xs text-text-muted">
-                  Provider-agnostic agent. Use the Anthropic/OpenAI keys configured above, an
-                  OpenCode Zen / Go key, or point it at a local OpenAI-compatible endpoint (vLLM,
-                  lightllm, Ollama, etc.).
-                </p>
-                <div className="space-y-2">
-                  <label
-                    className={cn(
-                      "flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors",
-                      opencodeMode === "provider-key"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-text-muted",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="opencode-mode"
-                      checked={opencodeMode === "provider-key"}
-                      onChange={() => setOpencodeMode("provider-key")}
-                      className="mt-0.5"
-                    />
-                    <div className="flex-1">
-                      <span className="text-sm font-medium">Use provider API key</span>
-                      <p className="text-xs text-text-muted mt-0.5">
-                        Piggybacks on the Anthropic or OpenAI key configured above.
-                      </p>
-                      {opencodeMode === "provider-key" && (
-                        <p className="text-xs text-text-muted mt-2">
-                          {claudeReady || openaiValidated ? (
-                            <span className="text-success flex items-center gap-1">
-                              <CheckCircle className="w-3 h-3" /> Provider key detected
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1">
-                              <AlertCircle className="w-3 h-3" /> Configure an Anthropic or OpenAI
-                              key above to enable this mode.
-                            </span>
-                          )}
-                        </p>
-                      )}
-                    </div>
-                  </label>
-                  <label
-                    className={cn(
-                      "flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors",
-                      opencodeMode === "opencode-key"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-text-muted",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="opencode-mode"
-                      checked={opencodeMode === "opencode-key"}
-                      onChange={() => setOpencodeMode("opencode-key")}
-                      className="mt-0.5"
-                    />
-                    <div className="flex-1">
-                      <span className="text-sm font-medium">Use OpenCode Zen / Go API key</span>
-                      <p className="text-xs text-text-muted mt-0.5">
-                        For the native opencode/* and opencode-go/* models. The key is not checked
-                        here: a wrong one shows up on the first run.
-                      </p>
-                      {opencodeMode === "opencode-key" && (
-                        <input
-                          type="password"
-                          value={opencodeKey}
-                          onChange={(e) => setOpencodeKey(e.target.value)}
-                          placeholder="OpenCode API key"
-                          className={inputClass({ className: "bg-bg-card mt-2" })}
-                        />
-                      )}
-                    </div>
-                  </label>
-                  <label
-                    className={cn(
-                      "flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors",
-                      opencodeMode === "custom-endpoint"
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-text-muted",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="opencode-mode"
-                      checked={opencodeMode === "custom-endpoint"}
-                      onChange={() => setOpencodeMode("custom-endpoint")}
-                      className="mt-0.5"
-                    />
-                    <div className="flex-1">
-                      <span className="text-sm font-medium">
-                        Use custom OpenAI-compatible endpoint
+                    {opencodeReady && (
+                      <span className="text-success text-xs flex items-center gap-1">
+                        <CheckCircle className="w-3 h-3" /> Ready
                       </span>
-                      <p className="text-xs text-text-muted mt-0.5">
-                        For self-hosted inference servers. API key is optional — a placeholder is
-                        injected if your endpoint doesn't require one.
-                      </p>
-                      {opencodeMode === "custom-endpoint" && (
-                        <div className="mt-2 space-y-2">
-                          <input
-                            type="text"
-                            value={opencodeBaseUrl}
-                            onChange={(e) => setOpencodeBaseUrl(e.target.value)}
-                            placeholder="https://your-inference-server/v1"
-                            className={inputClass({ className: "bg-bg-card" })}
-                          />
-                          <input
-                            type="text"
-                            value={opencodeDefaultModel}
-                            onChange={(e) => setOpencodeDefaultModel(e.target.value)}
-                            placeholder="Default model (optional, e.g. openai/gpt-oss-120b)"
-                            className={inputClass({ className: "bg-bg-card" })}
-                          />
-                          <p className="text-xs text-text-muted">
-                            These become defaults for all repos. Each repo can override them in its
-                            settings.
-                          </p>
-                        </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-text-muted">
+                    Provider-agnostic agent. Use the Anthropic/OpenAI keys configured above, an
+                    OpenCode Zen / Go key, or point it at a local OpenAI-compatible endpoint (vLLM,
+                    lightllm, Ollama, etc.).
+                  </p>
+                  <div className="space-y-2">
+                    <label
+                      className={cn(
+                        "flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors",
+                        opencodeMode === "provider-key"
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-text-muted",
                       )}
-                    </div>
-                  </label>
+                    >
+                      <input
+                        type="radio"
+                        name="opencode-mode"
+                        checked={opencodeMode === "provider-key"}
+                        onChange={() => setOpencodeMode("provider-key")}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1">
+                        <span className="text-sm font-medium">Use provider API key</span>
+                        <p className="text-xs text-text-muted mt-0.5">
+                          Piggybacks on the Anthropic or OpenAI key configured above.
+                        </p>
+                        {opencodeMode === "provider-key" && (
+                          <p className="text-xs text-text-muted mt-2">
+                            {claudeReady || openaiValidated ? (
+                              <span className="text-success flex items-center gap-1">
+                                <CheckCircle className="w-3 h-3" /> Provider key detected
+                              </span>
+                            ) : (
+                              <span className="flex items-center gap-1">
+                                <AlertCircle className="w-3 h-3" /> Configure an Anthropic or OpenAI
+                                key above to enable this mode.
+                              </span>
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    </label>
+                    <label
+                      className={cn(
+                        "flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors",
+                        opencodeMode === "opencode-key"
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-text-muted",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="opencode-mode"
+                        checked={opencodeMode === "opencode-key"}
+                        onChange={() => setOpencodeMode("opencode-key")}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1">
+                        <span className="text-sm font-medium">Use OpenCode Zen / Go API key</span>
+                        <p className="text-xs text-text-muted mt-0.5">
+                          For the native opencode/* and opencode-go/* models. The key is not checked
+                          here: a wrong one shows up on the first run.
+                        </p>
+                        {opencodeMode === "opencode-key" && (
+                          <input
+                            type="password"
+                            value={opencodeKey}
+                            onChange={(e) => setOpencodeKey(e.target.value)}
+                            placeholder="OpenCode API key"
+                            className={inputClass({ className: "bg-bg-card mt-2" })}
+                          />
+                        )}
+                      </div>
+                    </label>
+                    <label
+                      className={cn(
+                        "flex items-start gap-3 p-3 rounded-md border cursor-pointer transition-colors",
+                        opencodeMode === "custom-endpoint"
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-text-muted",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="opencode-mode"
+                        checked={opencodeMode === "custom-endpoint"}
+                        onChange={() => setOpencodeMode("custom-endpoint")}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1">
+                        <span className="text-sm font-medium">
+                          Use custom OpenAI-compatible endpoint
+                        </span>
+                        <p className="text-xs text-text-muted mt-0.5">
+                          For self-hosted inference servers. API key is optional — a placeholder is
+                          injected if your endpoint doesn't require one.
+                        </p>
+                        {opencodeMode === "custom-endpoint" && (
+                          <div className="mt-2 space-y-2">
+                            <input
+                              type="text"
+                              value={opencodeBaseUrl}
+                              onChange={(e) => setOpencodeBaseUrl(e.target.value)}
+                              placeholder="https://your-inference-server/v1"
+                              className={inputClass({ className: "bg-bg-card" })}
+                            />
+                            <input
+                              type="text"
+                              value={opencodeDefaultModel}
+                              onChange={(e) => setOpencodeDefaultModel(e.target.value)}
+                              placeholder="Default model (optional, e.g. openai/gpt-oss-120b)"
+                              className={inputClass({ className: "bg-bg-card" })}
+                            />
+                            <p className="text-xs text-text-muted">
+                              These become defaults for all repos. Each repo can override them in
+                              its settings.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </label>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Gemini */}
               <div className="space-y-3">
@@ -2062,45 +2067,47 @@ export default function SetupPage() {
               </div>
 
               {/* Cursor */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-text">
-                    Cursor <span className="text-text-muted font-normal">— optional</span>
-                  </span>
-                  {cursorReady && (
-                    <span className="text-success text-xs flex items-center gap-1">
-                      <CheckCircle className="w-3 h-3" /> Ready
+              {features.runtimes.includes("cursor") && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-text">
+                      Cursor <span className="text-text-muted font-normal">— optional</span>
                     </span>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs text-text-muted">
-                    Runs Cursor&apos;s Composer models via the Cursor CLI.
-                    {!offline && (
-                      <>
-                        {" "}
-                        Create an API key in your{" "}
-                        <a
-                          href="https://cursor.com/settings"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary hover:underline"
-                        >
-                          Cursor dashboard settings
-                        </a>
-                        .
-                      </>
+                    {cursorReady && (
+                      <span className="text-success text-xs flex items-center gap-1">
+                        <CheckCircle className="w-3 h-3" /> Ready
+                      </span>
                     )}
-                  </p>
-                  <input
-                    type="password"
-                    value={cursorKey}
-                    onChange={(e) => setCursorKey(e.target.value)}
-                    placeholder="key_..."
-                    className={inputClass({ className: "bg-bg-card" })}
-                  />
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs text-text-muted">
+                      Runs Cursor&apos;s Composer models via the Cursor CLI.
+                      {!offline && (
+                        <>
+                          {" "}
+                          Create an API key in your{" "}
+                          <a
+                            href="https://cursor.com/settings"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary hover:underline"
+                          >
+                            Cursor dashboard settings
+                          </a>
+                          .
+                        </>
+                      )}
+                    </p>
+                    <input
+                      type="password"
+                      value={cursorKey}
+                      onChange={(e) => setCursorKey(e.target.value)}
+                      placeholder="key_..."
+                      className={inputClass({ className: "bg-bg-card" })}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="flex items-center justify-between">
                 <Button variant="ghost" onClick={goBack}>

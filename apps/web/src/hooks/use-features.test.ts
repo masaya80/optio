@@ -17,6 +17,26 @@ afterEach(() => {
 });
 
 describe("useFeatures store", () => {
+  it("limits local-first choices before and after loading without expanding server permissions", async () => {
+    vi.stubEnv("NEXT_PUBLIC_OPTIO_LOCAL_FIRST", "1");
+    useFeaturesStore.getState().reset();
+    expect(useFeaturesStore.getState().features.runtimes).toEqual([
+      "claude-code",
+      "codex",
+      "gemini",
+    ]);
+    (window as any).__OPTIO_CONFIG = {
+      features: featuresFromEnv({ OPTIO_RUNTIMES: "cursor,codex" }),
+    };
+    useFeaturesStore.getState().reset();
+    expect(useFeaturesStore.getState().features.runtimes).toEqual(["codex"]);
+    vi.mocked(api.getFeatures).mockResolvedValue(
+      featuresFromEnv({ OPTIO_RUNTIMES: "opencode,gemini" }),
+    );
+    await useFeaturesStore.getState().load();
+    expect(useFeaturesStore.getState().features.runtimes).toEqual(["gemini"]);
+  });
+
   it("offers everything before fetching when nothing was injected", () => {
     expect(useFeaturesStore.getState().features).toEqual(featuresFromEnv({}));
     expect(useFeaturesStore.getState().loaded).toBe(false);
