@@ -1880,6 +1880,8 @@ function AutomationEditor({
 
   const host = hosts.find((h) => h.id === form.hostId);
   const { features } = useFeatures();
+  const agents = automationChoices(features).agents;
+  if (blueprintId && form.agent && !agents.includes(form.agent)) agents.push(form.agent);
   const hintSource: string =
     trigger?.type ??
     (existingTriggers[0]?.type as string | undefined) ??
@@ -1977,7 +1979,7 @@ function AutomationEditor({
 
       <Section label="Who">
         <div className="flex flex-wrap gap-1">
-          {automationChoices(features).agents.map((a) => (
+          {agents.map((a) => (
             <button
               key={a}
               type="button"
