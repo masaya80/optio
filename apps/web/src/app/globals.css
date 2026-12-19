@@ -754,3 +754,24 @@ html:lang(ja) :is(button, label, h1, h2, h3) {
     margin-top: 0.75rem;
   }
 }
+
+/* Keep the scrollable workspace and its controls inside lateral safe areas. */
+[data-density] {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* A full-screen Duo can overlay the clock and radios even with a zero inset.
+   Reserve the photographed strip only for matching touch viewport proportions.
+   A browser that already excludes the strip has a narrower viewport. */
+@media (pointer: coarse) and (min-aspect-ratio: 0.68) and (max-aspect-ratio: 0.71) and (max-width: 32rem) {
+  [data-density] {
+    padding-right: max(18vw, env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (pointer: coarse) and (min-aspect-ratio: 1.4) and (max-aspect-ratio: 1.45) and (min-width: 48rem) and (max-width: 64rem) {
+  [data-density] {
+    padding-right: max(9vw, env(safe-area-inset-right, 0px));
+  }
+}
