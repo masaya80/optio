@@ -10,8 +10,9 @@ import { canJoinSession } from "../services/session-sharing-service.js";
  * All resources are user-scoped: hosts are personal machines, and every
  * ownership miss is a 404. See docs/optio-local.md.
  */
+import { ChatImageError, sendChatImage } from "../services/local-chat-image.js";
 import { LimitsRefreshError, refreshHostLimits } from "../services/local-limits-service.js";
-import { modelProviderIdFrom, parseSessionKey } from "@optio/shared";
+import { isChatJpeg, modelProviderIdFrom, parseSessionKey } from "@optio/shared";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -461,6 +462,42 @@ export async function localRoutes(rawApp: FastifyInstance) {
       .string()
       .describe("The directory as the machine resolved it (~ expanded, symlinks followed)"),
   });
+
+  app.post(
+    "/api/local/hosts/:id/chat-images",
+    {
+      ...member,
+      schema: {
+        operationId: "uploadLocalChatImage",
+        summary: "Save a temporary chat image on a paired machine",
+        tags: ["Local"],
+        params: z.object({ id: z.string().uuid() }),
+        body: z.object({
+          data: z.string().max(900000).refine(isChatJpeg, "Expected a JPEG image"),
+        }),
+        response: {
+          200: z.object({ path: z.string() }),
+          404: ErrorResponseSchema,
+          409: ErrorResponseSchema,
+          502: ErrorResponseSchema,
+          504: ErrorResponseSchema,
+        },
+      },
+    },
+    async (req, reply) => {
+      const host = await hostService.getHost(req.params.id);
+      if (!host || !hostService.canAccessHost(host, req.user?.id)) {
+        return reply.status(404).send({ error: "Host not found" });
+      }
+      try {
+        reply.send({ path: await sendChatImage(host.id, req.body.data) });
+      } catch (err) {
+        if (err instanceof ChatImageError)
+          return reply.status(err.status).send({ error: err.message });
+        throw err;
+      }
+    },
+  );
 
   app.post(
     "/api/local/hosts/:id/limits/refresh",

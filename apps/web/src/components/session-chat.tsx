@@ -1,4 +1,6 @@
 "use client";
+import { toast } from "sonner";
+import { useChatImages } from "@/components/chat-images";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { extractWorkLinks, type WorkLink } from "@optio/shared";
@@ -79,16 +81,32 @@ export function SessionChat({
     onSendToAgent?.(sendToAgent);
   }, [sendToAgent, onSendToAgent]);
 
-  const handleSend = () => {
+  const [uploading, setUploading] = useState(false);
+  const images = useChatImages(uploading);
+  const handleSend = async () => {
+    if (images.busy || uploading) return;
     const text = input.trim();
     if (
-      !text ||
+      (!text && !images.hasImages) ||
       !session.connected ||
       (session.status === "thinking" && !session.canQueue) ||
       session.queuedMessages.length >= 20
     )
       return;
-    if (!session.sendMessage(text)) return;
+    let message = text;
+    if (images.hasImages) {
+      setUploading(true);
+      try {
+        message = await images.attach(message);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "画像を送信できませんでした。");
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
+    if (!session.sendMessage(message)) return;
+    images.clear();
     setInput("");
     requestAnimationFrame(() => {
       if (textareaRef.current) {
@@ -263,8 +281,10 @@ export function SessionChat({
                   </button>
                 )}
               <QueuedMessages messages={session.queuedMessages} onCancel={session.cancelQueued} />
-              <div className="flex items-end gap-2 rounded-xl border border-border bg-bg px-3 py-2.5 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
+              <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-bg px-3 py-2.5 transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
+                {images.controls}
                 <textarea
+                  onPaste={images.onPaste}
                   ref={textareaRef}
                   aria-label="Message the agent"
                   value={input}
@@ -274,7 +294,7 @@ export function SessionChat({
                     e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
                   }}
                   onKeyDown={handleKeyDown}
-                  disabled={disabled}
+                  disabled={disabled || uploading}
                   placeholder={
                     session.status === "thinking"
                       ? session.canQueue
@@ -299,10 +319,12 @@ export function SessionChat({
                 {(session.status !== "thinking" || session.canQueue) && (
                   <button
                     onClick={handleSend}
-                    disabled={!input.trim() || disabled}
+                    disabled={
+                      (!input.trim() && !images.hasImages) || uploading || images.busy || disabled
+                    }
                     className={cn(
                       "shrink-0 p-2 rounded-lg transition-colors",
-                      input.trim() && !disabled
+                      (input.trim() || images.hasImages) && !disabled
                         ? "bg-primary text-white hover:bg-primary-hover"
                         : "bg-bg-card text-text-muted/40 border border-border",
                     )}

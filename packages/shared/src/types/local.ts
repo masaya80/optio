@@ -519,6 +519,7 @@ export type LocalDaemonMessage =
       awsProfiles?: string[];
       /** The daemon answers `limits-refresh` (reads Codex's limits on request). */
       refreshLimits?: boolean;
+      chatImages?: boolean;
       /** The daemon answers `session-lookup` (finds a session to claim on the machine). */
       claimSessions?: boolean;
       /**
@@ -528,6 +529,7 @@ export type LocalDaemonMessage =
        */
       answersQueries?: boolean;
     }
+  | { type: "chat-image-result"; requestId: string; path?: string; error?: string }
   /** Answer to `limits-refresh`: the limits it read, or why it couldn't. */
   | {
       type: "limits-refresh-result";
@@ -662,6 +664,7 @@ export type LocalServerMessage =
    * `limits-refresh-result` (and an `agent-limits` frame when they changed).
    */
   | { type: "limits-refresh"; requestId: string }
+  | { type: "chat-image"; requestId: string; data: string }
   /**
    * Read a finished agent session's conversation off disk, for a session
    * whose transcript was never streamed (it ran under a daemon that predates

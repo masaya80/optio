@@ -1,4 +1,5 @@
 "use client";
+import { useChatImages } from "@/components/chat-images";
 
 import { useMemo, useState } from "react";
 import { pendingCodexQuestions, type LocalTranscriptEntry } from "@optio/shared";
@@ -18,12 +19,14 @@ import { CHAT_WIDTH_PX, useChatDisplayStore } from "./chat-display-store";
  * 409s otherwise).
  */
 export function LocalChatComposer({
+  hostId,
   terminalId,
   working,
   className,
   compact = false,
   entries = [],
 }: {
+  hostId: string;
   terminalId: string;
   /** The agent is mid-turn: say the message will wait for it. */
   working: boolean;
@@ -33,15 +36,17 @@ export function LocalChatComposer({
 }) {
   const [value, setValue] = useState("");
   const [sending, setSending] = useState(false);
+  const images = useChatImages(sending);
   const questions = useMemo(() => pendingCodexQuestions(entries), [entries]);
   const width = useChatDisplayStore((s) => s.width);
 
   const send = async () => {
-    const text = value;
-    if (!text.trim() || sending) return;
+    if ((!value.trim() && !images.hasImages) || sending || images.busy) return;
     setSending(true);
     try {
+      const text = images.hasImages ? await images.attach(value, hostId ?? null) : value;
       await api.sendLocalTerminalInput(terminalId, `${text}\r`);
+      images.clear();
       setValue("");
     } catch (err) {
       toast.error("Couldn't send your message", {
@@ -64,7 +69,12 @@ export function LocalChatComposer({
         {questions.length > 0 && (
           <div className="max-h-64 overflow-y-auto space-y-2">
             {questions.map((question) => (
-              <CodexQuestionCard key={question.id} question={question} terminalId={terminalId} />
+              <CodexQuestionCard
+                hostId={hostId}
+                key={question.id}
+                question={question}
+                terminalId={terminalId}
+              />
             ))}
           </div>
         )}
@@ -83,6 +93,7 @@ export function LocalChatComposer({
           )
         )}
         <ChatComposer
+          images={images}
           value={value}
           onChange={setValue}
           onSend={send}

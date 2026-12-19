@@ -1,3 +1,5 @@
+import { storeChatImage } from "../services/chat-images.js";
+import { isChatJpeg } from "@optio/shared";
 import { actorOf, canSee } from "../services/ownership.js";
 import type { FastifyInstance } from "fastify";
 import { workActor, workChangeError } from "../services/work-ownership.js";
@@ -54,6 +56,22 @@ const RATE_LIMIT_WINDOW_SECONDS = 60;
 
 export async function messageRoutes(rawApp: FastifyInstance) {
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
+
+  app.post(
+    "/api/chat-images",
+    {
+      preHandler: [requireRole("member")],
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+      schema: {
+        operationId: "uploadChatImage",
+        summary: "Stage a JPEG for agent work in a pod for one hour",
+        tags: ["Tasks"],
+        body: z.object({ data: z.string().max(900000).refine(isChatJpeg) }),
+        response: { 200: z.object({ path: z.string() }) },
+      },
+    },
+    async (req) => ({ path: await storeChatImage(req.user?.workspaceId ?? null, req.body.data) }),
+  );
 
   app.post(
     "/api/tasks/:id/message",

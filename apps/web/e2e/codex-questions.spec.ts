@@ -2,6 +2,13 @@ import { expect, test } from "@playwright/test";
 import { codexQuestionReplies, type LocalTranscriptEntry } from "@optio/shared";
 import { API, liveTerminal } from "./fake-daemon";
 
+// The fake daemon records PTY input. Codex itself strips the paste markers.
+const submittedAnswer = (input: string) => {
+  expect(input.startsWith("\x1b[200~")).toBe(true);
+  expect(input.endsWith("\x1b[201~\r")).toBe(true);
+  return input.slice(6, -7);
+};
+
 test("Codex questions offer choices and Other in Chat, and leave Terminal alone", async ({
   page,
   request,
@@ -66,8 +73,8 @@ test("Codex questions offer choices and Other in Chat, and leave Terminal alone"
     await page.getByRole("button", { name: "Work session", exact: true }).click();
     await expect
       .poll(() => session.input.join(""))
-      .toContain("</send_user_message_question_reply>\r");
-    const first = codexQuestionReplies(session.input.join("").trim())!;
+      .toContain("</send_user_message_question_reply>\x1b[201~\r");
+    const first = codexQuestionReplies(submittedAnswer(session.input.join("")))!;
     expect(first).toEqual([
       {
         answer: "Work session",
@@ -80,7 +87,7 @@ test("Codex questions offer choices and Other in Chat, and leave Terminal alone"
       seq: 2,
       role: "user",
       kind: "text",
-      text: session.input.join("").trim(),
+      text: submittedAnswer(session.input.join("")),
       detail: null,
       toolName: null,
       toolUseId: null,
@@ -102,15 +109,23 @@ test("Codex questions offer choices and Other in Chat, and leave Terminal alone"
     await page.getByRole("button", { name: "Send answer", exact: true }).click();
     await expect
       .poll(() => session.input.join("").slice(priorLength))
-      .toContain("</send_user_message_question_reply>\r");
-    expect(codexQuestionReplies(session.input.join("").slice(priorLength).trim())?.[0]).toEqual({
+      .toContain("</send_user_message_question_reply>\x1b[201~\r");
+    expect(
+      codexQuestionReplies(submittedAnswer(session.input.join("").slice(priorLength)))?.[0],
+    ).toEqual({
       answer,
       question: "Anything else?",
       questionItemId: '["request_user_input_async","call_question",1]',
     });
     session.send({
       type: "transcript",
-      entries: [{ ...entries[1]!, seq: 3, text: session.input.join("").slice(priorLength).trim() }],
+      entries: [
+        {
+          ...entries[1]!,
+          seq: 3,
+          text: submittedAnswer(session.input.join("").slice(priorLength)),
+        },
+      ],
     });
     await expect(page.getByText("1 question needs your answer", { exact: true })).toBeHidden();
     await expect

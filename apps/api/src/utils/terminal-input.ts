@@ -1,3 +1,5 @@
+import { codexQuestionReplies } from "@optio/shared";
+
 /**
  * A message typed into a chat composer arrives as one chunk, `text\r`. An
  * agent TUI that detects pastes by key timing (Codex: keys closer than
@@ -11,5 +13,10 @@ export const SUBMIT_GAP_MS = 250;
 /** The writes a chunk of terminal input becomes, in order. */
 export function splitSubmit(data: string): string[] {
   const m = /^([\s\S]*[^\r\n])(\r\n|\r|\n)$/.exec(data);
-  return m ? [m[1], m[2]] : [data];
+  if (!m) return [data];
+  const [, text, enter] = m;
+  // Keep each answer and Enter in one frame so rapid choices cannot interleave.
+  // Codex recognizes the Enter after the paste boundary even in one burst.
+  if (codexQuestionReplies(text)) return [`\x1b[200~${text}\x1b[201~${enter}`];
+  return [text, enter];
 }

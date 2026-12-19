@@ -2629,6 +2629,12 @@ export const api = {
   deleteLocalTerminal: (id: string) =>
     request<{}>(`/api/local/terminals/${id}`, { method: "DELETE" }),
 
+  uploadChatImage: (data: string, hostId?: string) =>
+    request<{ path: string }>(
+      hostId ? `/api/local/hosts/${encodeURIComponent(hostId)}/chat-images` : "/api/chat-images",
+      { method: "POST", body: JSON.stringify({ data }) },
+    ),
+
   /** Write to a running terminal's stdin (REST; 409 unless it's running). */
   sendLocalTerminalInput: (id: string, data: string) =>
     request<{}>(`/api/local/terminals/${id}/input`, {

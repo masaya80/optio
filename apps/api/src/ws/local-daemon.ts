@@ -6,6 +6,7 @@
  * the host's owner (local-relay.ts `claimHost`). See docs/optio-local.md.
  */
 import { storeSubagent } from "../services/local-subagent-service.js";
+import { deliverImageResult } from "../services/local-chat-image.js";
 import { deliverLimitsResult } from "../services/local-limits-service.js";
 import type { FastifyInstance } from "fastify";
 import type { LocalDaemonMessage } from "@optio/shared";
@@ -47,6 +48,9 @@ async function deliverReply(hostId: string, msg: relay.DaemonReply): Promise<voi
       return;
     case "dirs-result":
       deliverDirsResult(hostId, msg);
+      return;
+    case "chat-image-result":
+      deliverImageResult(hostId, msg);
       return;
     case "limits-refresh-result":
       deliverLimitsResult(hostId, msg);
@@ -169,6 +173,7 @@ export async function localDaemonWs(app: FastifyInstance) {
           manageDirs: msg.manageDirs === true,
           modelProviders: msg.modelProviders === true,
           refreshLimits: msg.refreshLimits === true,
+          chatImages: msg.chatImages === true,
           answersQueries: msg.answersQueries === true,
           claimSessions: msg.claimSessions === true,
         });
@@ -288,6 +293,7 @@ export async function localDaemonWs(app: FastifyInstance) {
           return;
         case "credentials-result":
         case "dirs-result":
+        case "chat-image-result":
         case "limits-refresh-result":
         case "transcript-backfill":
         case "session-lookup-result":

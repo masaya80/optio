@@ -1,3 +1,4 @@
+import { deliverChatImages } from "../services/chat-images.js";
 import { createHmac } from "node:crypto";
 import { repoRunSecrets } from "../services/repo-run-secrets.js";
 import { piProviderSecrets } from "../services/pi-provider-secrets.js";
@@ -590,6 +591,7 @@ export function startPrReviewWorker() {
         // once the supervisor runs; any API instance can attach to the
         // run's output from here on, and this one does so right away. The
         // run is `running` once its start is recorded.
+        await deliverChatImages(workspaceId, podPool.podHandle(pod), renderedPrompt);
         const started = await repoPool.startTaskInRepoPod(pod, run.id, agentCommand, allEnv, {
           worktreeSetup: trustedWorktreeSetup(repoConfig, true),
           // The draft is read back from the worktree (`readReviewDraft`):

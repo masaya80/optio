@@ -4999,6 +4999,7 @@ public struct LocalDaemonTerminalSync: Codable, Hashable, Sendable {
 
 public enum LocalDaemonMessage: Codable, Hashable, Sendable {
     case hello(HelloPayload)
+    case chatImageResult(ChatImageResultPayload)
     case limitsRefreshResult(LimitsRefreshResultPayload)
     case dirsResult(DirsResultPayload)
     case sessionLookupResult(SessionLookupResultPayload)
@@ -5043,6 +5044,7 @@ public enum LocalDaemonMessage: Codable, Hashable, Sendable {
         public let awsProfiles: [String]?
         /// The daemon answers `limits-refresh` (reads Codex's limits on request).
         public let refreshLimits: Bool?
+        public let chatImages: Bool?
         /// The daemon answers `session-lookup` (finds a session to claim on the machine).
         public let claimSessions: Bool?
         /// The daemon answers its terminals' queries (cursor position, device
@@ -5062,6 +5064,7 @@ public enum LocalDaemonMessage: Codable, Hashable, Sendable {
             case modelProviders = "modelProviders"
             case awsProfiles = "awsProfiles"
             case refreshLimits = "refreshLimits"
+            case chatImages = "chatImages"
             case claimSessions = "claimSessions"
             case answersQueries = "answersQueries"
         }
@@ -5078,6 +5081,7 @@ public enum LocalDaemonMessage: Codable, Hashable, Sendable {
             modelProviders: Bool? = nil,
             awsProfiles: [String]? = nil,
             refreshLimits: Bool? = nil,
+            chatImages: Bool? = nil,
             claimSessions: Bool? = nil,
             answersQueries: Bool? = nil
         ) {
@@ -5092,8 +5096,27 @@ public enum LocalDaemonMessage: Codable, Hashable, Sendable {
             self.modelProviders = modelProviders
             self.awsProfiles = awsProfiles
             self.refreshLimits = refreshLimits
+            self.chatImages = chatImages
             self.claimSessions = claimSessions
             self.answersQueries = answersQueries
+        }
+    }
+
+    public struct ChatImageResultPayload: Codable, Hashable, Sendable {
+        public let requestId: String
+        public let path: String?
+        public let error: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case requestId = "requestId"
+            case path = "path"
+            case error = "error"
+        }
+
+        public init(requestId: String, path: String? = nil, error: String? = nil) {
+            self.requestId = requestId
+            self.path = path
+            self.error = error
         }
     }
 
@@ -5515,6 +5538,7 @@ public enum LocalDaemonMessage: Codable, Hashable, Sendable {
         let discriminator = try container.decodeIfPresent(String.self, forKey: .type) ?? ""
         switch discriminator {
         case "hello": self = .hello(try HelloPayload(from: decoder))
+        case "chat-image-result": self = .chatImageResult(try ChatImageResultPayload(from: decoder))
         case "limits-refresh-result": self = .limitsRefreshResult(try LimitsRefreshResultPayload(from: decoder))
         case "dirs-result": self = .dirsResult(try DirsResultPayload(from: decoder))
         case "session-lookup-result": self = .sessionLookupResult(try SessionLookupResultPayload(from: decoder))
@@ -5547,6 +5571,10 @@ public enum LocalDaemonMessage: Codable, Hashable, Sendable {
         case .hello(let payload):
             var container = encoder.container(keyedBy: DiscriminatorKey.self)
             try container.encode("hello", forKey: .type)
+            try payload.encode(to: encoder)
+        case .chatImageResult(let payload):
+            var container = encoder.container(keyedBy: DiscriminatorKey.self)
+            try container.encode("chat-image-result", forKey: .type)
             try payload.encode(to: encoder)
         case .limitsRefreshResult(let payload):
             var container = encoder.container(keyedBy: DiscriminatorKey.self)
@@ -5654,6 +5682,7 @@ public enum LocalServerMessage: Codable, Hashable, Sendable {
     case detach(DetachPayload)
     case credentials(CredentialsPayload)
     case limitsRefresh(LimitsRefreshPayload)
+    case chatImage(ChatImagePayload)
     case transcriptRequest(TranscriptRequestPayload)
     case dirs(DirsPayload)
     case sessionLookup(SessionLookupPayload)
@@ -5790,6 +5819,21 @@ public enum LocalServerMessage: Codable, Hashable, Sendable {
         }
     }
 
+    public struct ChatImagePayload: Codable, Hashable, Sendable {
+        public let requestId: String
+        public let data: String
+
+        private enum CodingKeys: String, CodingKey {
+            case requestId = "requestId"
+            case data = "data"
+        }
+
+        public init(requestId: String, data: String) {
+            self.requestId = requestId
+            self.data = data
+        }
+    }
+
     public struct TranscriptRequestPayload: Codable, Hashable, Sendable {
         /// Recheck a claimed history before any later backfill.
         public let claimSession: Bool?
@@ -5882,6 +5926,7 @@ public enum LocalServerMessage: Codable, Hashable, Sendable {
         case "detach": self = .detach(try DetachPayload(from: decoder))
         case "credentials": self = .credentials(try CredentialsPayload(from: decoder))
         case "limits-refresh": self = .limitsRefresh(try LimitsRefreshPayload(from: decoder))
+        case "chat-image": self = .chatImage(try ChatImagePayload(from: decoder))
         case "transcript-request": self = .transcriptRequest(try TranscriptRequestPayload(from: decoder))
         case "dirs": self = .dirs(try DirsPayload(from: decoder))
         case "session-lookup": self = .sessionLookup(try SessionLookupPayload(from: decoder))
@@ -5923,6 +5968,10 @@ public enum LocalServerMessage: Codable, Hashable, Sendable {
         case .limitsRefresh(let payload):
             var container = encoder.container(keyedBy: DiscriminatorKey.self)
             try container.encode("limits-refresh", forKey: .type)
+            try payload.encode(to: encoder)
+        case .chatImage(let payload):
+            var container = encoder.container(keyedBy: DiscriminatorKey.self)
+            try container.encode("chat-image", forKey: .type)
             try payload.encode(to: encoder)
         case .transcriptRequest(let payload):
             var container = encoder.container(keyedBy: DiscriminatorKey.self)

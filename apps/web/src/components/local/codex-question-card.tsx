@@ -1,14 +1,17 @@
 "use client";
+import { useChatImages } from "@/components/chat-images";
 
 import { useRef, useState } from "react";
 import { codexQuestionReplyText, type CodexQuestion } from "@optio/shared";
 import { api } from "@/lib/api-client";
 
 export function CodexQuestionCard({
+  hostId,
   question,
   terminalId,
 }: {
   question: CodexQuestion;
+  hostId?: string;
   terminalId: string;
 }) {
   const [other, setOther] = useState(false);
@@ -16,14 +19,23 @@ export function CodexQuestionCard({
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const images = useChatImages(sending);
   const inFlight = useRef(false);
-  const send = async (answer: string) => {
-    if (!answer.trim() || inFlight.current || sent !== null) return;
+  const send = async (answer: string, custom = false) => {
+    if (
+      (!answer.trim() && !(custom && images.hasImages)) ||
+      images.busy ||
+      inFlight.current ||
+      sent !== null
+    )
+      return;
     inFlight.current = true;
     setSending(true);
     setError(null);
     try {
+      if (custom && images.hasImages) answer = await images.attach(answer, hostId ?? null);
       await api.sendLocalTerminalInput(terminalId, codexQuestionReplyText(question, answer) + "\r");
+      images.clear();
       setSent(answer);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't send your answer. Try again.");
@@ -71,13 +83,15 @@ export function CodexQuestionCard({
           </div>
           {(other || question.options.length === 0) && (
             <form
-              className="mt-2 flex items-end gap-2"
+              className="mt-2 flex flex-wrap items-end gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                void send(value);
+                void send(value, true);
               }}
             >
+              {images.controls}
               <textarea
+                onPaste={images.onPaste}
                 aria-label={`Answer: ${question.title}`}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
@@ -86,7 +100,7 @@ export function CodexQuestionCard({
               />
               <button
                 type="submit"
-                disabled={!value.trim() || sending}
+                disabled={(!value.trim() && !images.hasImages) || sending || images.busy}
                 className="rounded-lg bg-primary px-3 py-2 text-sm text-white disabled:opacity-50"
               >
                 Send answer

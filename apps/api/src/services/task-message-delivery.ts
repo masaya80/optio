@@ -1,3 +1,4 @@
+import { deliverChatImages } from "./chat-images.js";
 /**
  * Mid-run user messages to a running task's agent. Claude Code runs with
  * `--input-format stream-json`, reading user messages from its stdin; under
@@ -43,7 +44,10 @@ export const TURN_OVER_ERROR = "The agent already finished its turn; the message
  * UI shows.
  */
 export async function deliverTaskMessage(
-  task: Pick<typeof tasks.$inferSelect, "id" | "execState" | "lastPodId" | "runTarget">,
+  task: Pick<
+    typeof tasks.$inferSelect,
+    "workspaceId" | "id" | "execState" | "lastPodId" | "runTarget"
+  >,
   message: TaskMessageDelivery,
 ): Promise<boolean> {
   const log = logger.child({ taskId: task.id, messageId: message.messageId });
@@ -53,6 +57,7 @@ export async function deliverTaskMessage(
     }
     const pod = await podPool.getPod(task.lastPodId);
     if (!pod?.podName) throw new Error("the run's pod is gone");
+    await deliverChatImages(task.workspaceId, podPool.podHandle(pod), message.content);
     await getRuntime().deliverStdin(podPool.podHandle(pod), {
       runId: task.id,
       runDir: runHome(task.id).podDir,

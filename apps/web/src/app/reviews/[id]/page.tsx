@@ -1,4 +1,5 @@
 "use client";
+import { useChatImages } from "@/components/chat-images";
 
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -173,6 +174,7 @@ export default function ReviewDetailPage({ params }: { params: Promise<{ id: str
     return () => clearInterval(t);
   }, [reviewState, chatSending, fetchAll]);
 
+  const images = useChatImages(chatSending);
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full text-text-muted">
@@ -272,14 +274,16 @@ export default function ReviewDetailPage({ params }: { params: Promise<{ id: str
   };
 
   const handleSendChat = async () => {
-    if (!chatInput.trim() || chatSending) return;
-    const msg = chatInput.trim();
-    const sentAt = new Date().toISOString();
-    setChatInput("");
-    setUserMessages((prev) => [...prev, { text: msg, timestamp: sentAt, status: "sending" }]);
+    if ((!chatInput.trim() && !images.hasImages) || images.busy || chatSending) return;
+    let msg = chatInput.trim();
     setChatSending(true);
+    const sentAt = new Date().toISOString();
     try {
+      if (images.hasImages) msg = await images.attach(msg);
+      setUserMessages((prev) => [...prev, { text: msg, timestamp: sentAt, status: "sending" }]);
       await api.postPrReviewChat(id, msg);
+      images.clear();
+      setChatInput("");
       setUserMessages((prev) =>
         prev.map((m) =>
           m.text === msg && m.timestamp === sentAt && m.status === "sending"
@@ -801,6 +805,7 @@ export default function ReviewDetailPage({ params }: { params: Promise<{ id: str
           {hasDraft && (
             <div className="shrink-0 border-t border-border bg-bg-card px-4 py-2.5">
               <ChatComposer
+                images={images}
                 value={chatInput}
                 onChange={setChatInput}
                 onSend={handleSendChat}

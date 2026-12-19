@@ -51,6 +51,19 @@ describe("Codex async question protocol", () => {
     ]);
     expect(codexReplyDisplayText(text)).toBe(q.title + "\n" + answer);
   });
+  it("restores batched terminal replies without accepting partial or mixed text", () => {
+    const questions = codexQuestions(entry);
+    const first = codexQuestionReplyText(questions[0]!, "選択");
+    const second = codexQuestionReplyText(questions[1]!, "自由回答");
+    const batch = first + "\n" + first + "\r\n" + second;
+    expect(pendingCodexQuestions([entry, user(batch)])).toEqual([]);
+    expect(pendingCodexQuestions([entry, user(first + first)])).toEqual([questions[1]]);
+    expect(codexReplyDisplayText(batch)).toBe(
+      "Which chat?\n選択\n\nWhich chat?\n選択\n\nWhy?\n自由回答",
+    );
+    expect(codexQuestionReplies(first + " unrelated " + second)).toBeNull();
+    expect(codexQuestionReplies(first + second.slice(0, -1))).toBeNull();
+  });
   it("settles only the answered question and ignores async tool acknowledgments", () => {
     const q = codexQuestions(entry)[0]!;
     expect(

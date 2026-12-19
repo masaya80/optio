@@ -429,3 +429,26 @@ describe("POST /api/tasks/:id/message role", () => {
     }
   });
 });
+
+describe("POST /api/chat-images", () => {
+  it("stores only a bounded JPEG, scoped to the workspace with an expiry", async () => {
+    const app = await buildTestApp();
+    const set = vi.fn().mockResolvedValue("OK");
+    mockGetRedisClient.mockReturnValue({ set });
+    const post = (data: string) =>
+      app.inject({ method: "POST", url: "/api/chat-images", payload: { data } });
+    expect((await post("not a JPEG")).statusCode).toBe(400);
+    expect((await post("A".repeat(900001))).statusCode).toBe(400);
+    expect(set).not.toHaveBeenCalled();
+    const data = Buffer.from(
+      "ffd8ffc0000b080001000101011100ffda0008010100003f0001ffd9",
+      "hex",
+    ).toString("base64");
+    const res = await post(data);
+    expect(res.statusCode).toBe(200);
+    const { path } = res.json();
+    expect(path).toMatch(/^\/tmp\/optio-chat-[0-9a-f]{64}\.jpg$/);
+    expect(set).toHaveBeenCalledWith("optio:chat-image:ws-1:" + path, data, "EX", 3600);
+    await app.close();
+  });
+});

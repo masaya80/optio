@@ -307,6 +307,8 @@ export function EmbeddedLocalSession({
             </div>
             {terminal.state === "running" && (
               <LocalChatComposer
+                key={terminal.id}
+                hostId={terminal.hostId}
                 entries={transcript.entries}
                 terminalId={terminal.id}
                 working={terminal.attentionState === "working"}

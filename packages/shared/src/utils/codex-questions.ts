@@ -60,8 +60,20 @@ export function codexQuestionReplies(text: string): CodexQuestionReply[] | null 
   const body = text.trim();
   if (!body.startsWith(OPEN) || !body.endsWith(CLOSE)) return null;
   try {
-    const replies: unknown = JSON.parse(body.slice(OPEN.length, -CLOSE.length));
-    if (!Array.isArray(replies) || !replies.length) return null;
+    // A terminal may collect several answers in its editor before submitting.
+    // Only accept a sequence of complete envelopes. Generated JSON escapes "<".
+    const replies: unknown[] = [];
+    let start = 0;
+    while (start < body.length) {
+      if (!body.startsWith(OPEN, start)) return null;
+      const end = body.indexOf(CLOSE, start + OPEN.length);
+      if (end < 0) return null;
+      const batch: unknown = JSON.parse(body.slice(start + OPEN.length, end));
+      if (!Array.isArray(batch) || !batch.length) return null;
+      for (const reply of batch) replies.push(reply);
+      start = end + CLOSE.length;
+      while (start < body.length && /\s/.test(body[start])) start++;
+    }
     return replies.every((r) => {
       const v = object(r);
       return (

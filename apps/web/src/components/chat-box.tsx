@@ -1,4 +1,5 @@
 "use client";
+import type { useChatImages } from "@/components/chat-images";
 
 import { useCallback, useRef, type KeyboardEvent } from "react";
 import { Loader2, Send, Square } from "lucide-react";
@@ -12,6 +13,7 @@ import { inputClass } from "@/components/ui/input";
  * and auto-resize feel.
  */
 export function ChatComposer({
+  images,
   value,
   onChange,
   onSend,
@@ -26,6 +28,7 @@ export function ChatComposer({
   /** Override the send button label (icon-only by default on small screens). */
   sendLabel = "Send",
 }: {
+  images: ReturnType<typeof useChatImages>;
   value: string;
   onChange: (next: string) => void;
   onSend: () => void;
@@ -47,19 +50,21 @@ export function ChatComposer({
   }, []);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      if (!sending && value.trim()) onSend();
+      if (canSend) onSend();
     }
   };
 
   const trimmed = value.trim();
-  const canSend = !disabled && !sending && !!trimmed;
+  const canSend = !disabled && !sending && !images.busy && (!!trimmed || images.hasImages);
 
   return (
-    <div className="flex gap-2 items-end">
+    <div className="flex flex-wrap gap-2 items-end">
+      {images.controls}
       <textarea
         ref={textareaRef}
+        onPaste={images.onPaste}
         value={value}
         onChange={(e) => {
           onChange(e.target.value);
@@ -69,7 +74,7 @@ export function ChatComposer({
         placeholder={placeholder}
         disabled={disabled || sending}
         rows={rows}
-        className={inputClass({ className: "flex-1 resize-none" })}
+        className={inputClass({ className: "min-w-32 flex-1 resize-none" })}
       />
       <Button onClick={onSend} disabled={!canSend} title={sendLabel}>
         {sending ? <Loader2 className="animate-spin" /> : <Send />}

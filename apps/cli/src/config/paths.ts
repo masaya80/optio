@@ -28,3 +28,7 @@ function localStateDir(): string {
 export function claudeHookSettingsPath(): string {
   return join(localStateDir(), "claude-hooks.json");
 }
+
+export function chatImageDir(): string {
+  return join(localStateDir(), "chat-images");
+}
