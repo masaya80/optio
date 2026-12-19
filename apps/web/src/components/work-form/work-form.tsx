@@ -1,5 +1,4 @@
 "use client";
-import { useChatImages } from "@/components/chat-images";
 import { japanesePreview, sampleText } from "@/ja/translate";
 import { Combobox } from "@/components/ui/combobox";
 
@@ -160,6 +159,7 @@ import { detailHref, type EditTarget } from "./load";
 import { OwnerRow, SignInRow } from "./who-extras";
 import { AddCredentialDialog } from "./add-credential-dialog";
 import { EnvironmentPanel } from "./environment-panel";
+import { useChatImages } from "@/components/chat-images";
 import { PromptEditor } from "@/components/prompt-editor/prompt-editor";
 
 /**
