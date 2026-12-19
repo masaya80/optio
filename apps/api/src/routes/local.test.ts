@@ -13,10 +13,16 @@ vi.mock("../services/local-limits-service.js", () => ({
 const host = { id: "11111111-1111-4111-8111-111111111111", name: "laptop", userId: "u1" };
 vi.mock("../services/local-host-service.js", () => ({
   getHost: vi.fn(async () => host),
-  canAccessHost: () => true,
+  canAccessHost: vi.fn(() => true),
   findHostDirForRepo: () => null,
 }));
-vi.mock("../services/local-relay.js", () => ({}));
+vi.mock("../services/local-relay.js", () => ({
+  hostCapabilities: vi.fn(),
+  sendToHost: vi.fn(),
+}));
+import { hostCapabilities, sendToHost } from "../services/local-relay.js";
+import { canAccessHost } from "../services/local-host-service.js";
+import { deliverImageResult } from "../services/local-chat-image.js";
 const mockCreateTerminal = vi.fn();
 vi.mock("../services/local-terminal-service.js", () => ({
   createTerminal: (...args: unknown[]) => mockCreateTerminal(...args),
@@ -50,6 +56,37 @@ describe("Optio Local runtimes and OPTIO_RUNTIMES", () => {
   afterEach(async () => {
     await app.close();
     vi.unstubAllEnvs();
+  });
+
+  it("accepts only a JPEG and an answer from its owner's machine", async () => {
+    const data = Buffer.from(
+      "ffd8ffc0000b080001000101011100ffda0008010100003f0001ffd9",
+      "hex",
+    ).toString("base64");
+    const upload = (image: string) =>
+      app.inject({
+        method: "POST",
+        url: `/api/local/hosts/${host.id}/chat-images`,
+        payload: { data: image },
+      });
+    expect((await upload("not an image")).statusCode).toBe(400);
+    expect((await upload(data + "A".repeat(900000))).statusCode).toBe(400);
+    vi.mocked(canAccessHost).mockReturnValueOnce(false);
+    expect((await upload(data)).statusCode).toBe(404);
+    vi.mocked(hostCapabilities).mockResolvedValueOnce(null);
+    expect((await upload(data)).statusCode).toBe(409);
+    expect(sendToHost).not.toHaveBeenCalled();
+    vi.mocked(hostCapabilities, { partial: true }).mockResolvedValue({ chatImages: true });
+    let path = "/tmp/chat-images/11111111-1111-4111-8111-111111111111.jpg";
+    vi.mocked(sendToHost).mockImplementation(async (id, msg) => {
+      if (msg.type !== "chat-image" || msg.data !== data) return false;
+      const result = { type: "chat-image-result" as const, requestId: msg.requestId, path };
+      expect(deliverImageResult("another-host", result)).toBe(false);
+      return deliverImageResult(id, result);
+    });
+    expect((await upload(data)).json()).toEqual({ path });
+    path += "\ntext";
+    expect((await upload(data)).statusCode).toBe(502);
   });
 
   const spawn = (agent: string) =>

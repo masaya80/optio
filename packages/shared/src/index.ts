@@ -87,3 +87,4 @@ export { workOrigin, type WorkOrigin } from "./work/origin.js";
 
 // The keywords an agent harness acts on in a prompt (docs/prompt-keywords.md).
 export * from "./prompt-keywords/index.js";
+export * from "./utils/chat-jpeg.js";

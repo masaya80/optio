@@ -1,4 +1,5 @@
 "use client";
+import { useChatImages } from "@/components/chat-images";
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -171,11 +172,22 @@ export default function AgentDetailPage() {
     };
   }, [agentId, refreshAgent, refreshMessages, refreshTurns]);
 
+  const images = useChatImages(sending || agent?.state === "archived");
   const submitMessage = async () => {
-    if (!draft.trim() || sending) return;
+    if (
+      (!draft.trim() && !images.hasImages) ||
+      images.busy ||
+      sending ||
+      agent?.state === "archived"
+    )
+      return;
     setSending(true);
     try {
-      await api.sendPersistentAgentMessage(agentId, draft.trim());
+      await api.sendPersistentAgentMessage(
+        agentId,
+        images.hasImages ? await images.attach(draft.trim()) : draft.trim(),
+      );
+      images.clear();
       setDraft("");
       // Optimistically refresh
       refreshAgent();
@@ -344,6 +356,7 @@ export default function AgentDetailPage() {
             liveLogs={liveLogs}
             draft={draft}
             setDraft={setDraft}
+            images={images}
             submitMessage={submitMessage}
             sending={sending}
           />
@@ -365,6 +378,7 @@ function ChatTab({
   liveLogs,
   draft,
   setDraft,
+  images,
   submitMessage,
   sending,
 }: {
@@ -373,6 +387,7 @@ function ChatTab({
   liveLogs: ReturnType<typeof useAgentLiveLogs>;
   draft: string;
   setDraft: (v: string) => void;
+  images: ReturnType<typeof useChatImages>;
   submitMessage: () => void;
   sending: boolean;
 }) {
@@ -429,11 +444,13 @@ function ChatTab({
           )}
         </div>
         <div className="border-t border-border p-3">
+          {images.controls}
           <textarea
+            onPaste={images.onPaste}
             className={inputClass({ className: "min-h-[60px]" })}
             placeholder={`Message ${agent.name}…`}
             value={draft}
-            disabled={agent.state === "archived"}
+            disabled={sending || agent.state === "archived"}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -447,7 +464,12 @@ function ChatTab({
             <Button
               size="sm"
               onClick={submitMessage}
-              disabled={sending || !draft.trim() || agent.state === "archived"}
+              disabled={
+                sending ||
+                images.busy ||
+                (!draft.trim() && !images.hasImages) ||
+                agent.state === "archived"
+              }
             >
               {sending ? <Loader2 className="animate-spin" /> : <Send />}
               Send

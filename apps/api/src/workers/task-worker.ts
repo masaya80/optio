@@ -1,3 +1,4 @@
+import { deliverChatImages } from "../services/chat-images.js";
 import { observeSubagents } from "../utils/subagent-observer.js";
 import { workTraceability } from "../services/work-traceability.js";
 import { piCommand } from "../utils/pi-command.js";
@@ -836,6 +837,7 @@ export function startTaskWorker() {
             (!isReviewTask && !restartFromBranch && (reuseWorktree === true || !!resumeSessionId)));
         const runStartedAt = new Date();
         log.info("Starting agent in worktree");
+        await deliverChatImages(taskWorkspaceId, podPool.podHandle(pod), allEnv.OPTIO_PROMPT ?? "");
         startAttempted = true;
         const started = await repoPool.startTaskInRepoPod(pod, task.id, agentCommand, allEnv, {
           worktreeSetup: trustedWorktreeSetup(repoConfig, isReviewTask),

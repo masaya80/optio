@@ -159,6 +159,7 @@ import { detailHref, type EditTarget } from "./load";
 import { OwnerRow, SignInRow } from "./who-extras";
 import { AddCredentialDialog } from "./add-credential-dialog";
 import { EnvironmentPanel } from "./environment-panel";
+import { useChatImages } from "@/components/chat-images";
 import { PromptEditor } from "@/components/prompt-editor/prompt-editor";
 
 /**
@@ -567,7 +568,13 @@ export function WorkForm({ edit, draftKey }: { edit?: EditTarget; draftKey?: str
   const machineName = machine?.name ?? null;
   const sentenceCtx = useMemo(() => ({ repoName, machineName }), [repoName, machineName]);
   const sentence = useMemo(() => describe(draft, sentenceCtx), [draft, sentenceCtx]);
-  const gaps = missingFields(draft, sentenceCtx);
+  const images = useChatImages(submitting || readOnly);
+  const allowImages = !edit && draft.when === "manual" && asksForPrompt(draft) && !isCommand(draft);
+  const attachImages = allowImages && images.hasImages;
+  const gaps = missingFields(
+    attachImages && !draft.prompt.trim() ? { ...draft, prompt: "添付画像" } : draft,
+    sentenceCtx,
+  );
   const prPlan = followThrough(draft, policyRepo);
   const available = !!edit || draftAvailable(draft, features);
   // Named for what it is ("Job 12", "Terminal 12"), numbered after everything
@@ -714,9 +721,18 @@ export function WorkForm({ edit, draftKey }: { edit?: EditTarget; draftKey?: str
     }
     setSubmitting(true);
     try {
+      const submission = attachImages
+        ? {
+            ...draft,
+            prompt: await images.attach(
+              draft.prompt,
+              local ? (draft.location.localHostId ?? null) : undefined,
+            ),
+          }
+        : draft;
       const created = edit
         ? await updateWork(edit, draft, { repoUrl: effectiveRepoUrl })
-        : await createWork(draft, { repoUrl: effectiveRepoUrl, autoName });
+        : await createWork(submission, { repoUrl: effectiveRepoUrl, autoName });
       // Remember what you picked for next time (never blocks the submit).
       if (!edit) {
         createdSuccessfully.current = true;
@@ -866,6 +882,7 @@ export function WorkForm({ edit, draftKey }: { edit?: EditTarget; draftKey?: str
   const canSubmit =
     !readOnly &&
     !submitting &&
+    !images.busy &&
     available &&
     !signInProblem &&
     (!!edit || featuresLoaded) &&
@@ -1473,22 +1490,25 @@ export function WorkForm({ edit, draftKey }: { edit?: EditTarget; draftKey?: str
                         className={cn(INPUT, "resize-y min-h-36 leading-relaxed font-mono")}
                       />
                     ) : (
-                      <PromptEditor
-                        textareaRef={promptRef}
-                        id="work-prompt"
-                        value={draft.prompt}
-                        onChange={(prompt) => setDraft({ prompt })}
-                        context={keywordContext}
-                        placeholder={
-                          PROMPT_PLACEHOLDER[draft.when] ??
-                          (draft.then === "waits-for-messages"
-                            ? "Who this agent is and what it should do on its first turn."
-                            : draft.withRepo
-                              ? "Describe the change. Be specific about files to modify and expected behavior."
-                              : "Describe what the agent should do. Reference Connections for external systems.")
-                        }
-                        className="min-h-36"
-                      />
+                      <div onPaste={allowImages ? images.onPaste : undefined}>
+                        <PromptEditor
+                          textareaRef={promptRef}
+                          id="work-prompt"
+                          value={draft.prompt}
+                          onChange={(prompt) => setDraft({ prompt })}
+                          context={keywordContext}
+                          placeholder={
+                            PROMPT_PLACEHOLDER[draft.when] ??
+                            (draft.then === "waits-for-messages"
+                              ? "Who this agent is and what it should do on its first turn."
+                              : draft.withRepo
+                                ? "Describe the change. Be specific about files to modify and expected behavior."
+                                : "Describe what the agent should do. Reference Connections for external systems.")
+                          }
+                          className="min-h-36"
+                        />
+                        {allowImages && <div className="mt-2">{images.controls}</div>}
+                      </div>
                     )}
                     {japanesePreview && !isCommand(draft) && sampleText(draft.prompt) && (
                       <p

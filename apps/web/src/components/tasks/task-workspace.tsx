@@ -1,4 +1,5 @@
 "use client";
+import { useChatImages } from "@/components/chat-images";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -178,16 +179,19 @@ export function TaskWorkspace({
     { text: string; timestamp: string; status: "sending" | "sent" | "failed" }[]
   >([]);
 
+  const images = useChatImages(messageSending || actionLoading);
   const handleSendMessage = async (mode: "soft" | "interrupt" = "soft") => {
-    if (!messageInput.trim()) return;
-    const text = messageInput;
+    if ((!messageInput.trim() && !images.hasImages) || images.busy || messageSending) return;
+    let text = messageInput;
     setMessageSending(true);
-    setUserMessages((prev) => [
-      ...prev,
-      { text, timestamp: new Date().toISOString(), status: "sending" },
-    ]);
     try {
+      if (images.hasImages) text = await images.attach(text);
+      setUserMessages((prev) => [
+        ...prev,
+        { text, timestamp: new Date().toISOString(), status: "sending" },
+      ]);
       await api.sendTaskMessage(id, text, mode);
+      images.clear();
       setMessageInput("");
       setUserMessages((prev) =>
         prev.map((m) => (m.text === text && m.status === "sending" ? { ...m, status: "sent" } : m)),
@@ -205,10 +209,12 @@ export function TaskWorkspace({
   };
 
   const handleResume = async () => {
-    if (!resumePrompt.trim()) return;
+    if (actionLoading || images.busy || (!resumePrompt.trim() && !images.hasImages) || !canResume)
+      return;
     setActionLoading(true);
     try {
-      await api.resumeTask(id, resumePrompt);
+      await api.resumeTask(id, images.hasImages ? await images.attach(resumePrompt) : resumePrompt);
+      images.clear();
       setResumePrompt("");
       await refresh();
     } catch (err) {
@@ -554,6 +560,7 @@ export function TaskWorkspace({
                  (needs_attention / pr_opened / failed / cancelled) it resumes
                  the agent with the message as the new prompt. */
                       <ChatComposer
+                        images={images}
                         value={messageInput}
                         onChange={setMessageInput}
                         onSend={() => handleSendMessage("soft")}
@@ -579,7 +586,9 @@ export function TaskWorkspace({
                           </span>
                         </div>
                         <div className="flex gap-2 items-center">
+                          {images.controls}
                           <input
+                            onPaste={images.onPaste}
                             value={resumePrompt}
                             onChange={(e) => setResumePrompt(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && handleResume()}
@@ -589,7 +598,11 @@ export function TaskWorkspace({
                           <Button
                             variant="secondary"
                             onClick={handleResume}
-                            disabled={!resumePrompt.trim() || actionLoading}
+                            disabled={
+                              (!resumePrompt.trim() && !images.hasImages) ||
+                              images.busy ||
+                              actionLoading
+                            }
                             title="Send feedback to the agent"
                           >
                             <Send />
@@ -613,7 +626,9 @@ export function TaskWorkspace({
                     ) : (
                       /* Resume bar (for non-running or resumable tasks) */
                       <div className="flex gap-2 items-center">
+                        {canResume && images.controls}
                         <input
+                          onPaste={images.onPaste}
                           value={resumePrompt}
                           onChange={(e) => setResumePrompt(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleResume()}
@@ -631,7 +646,12 @@ export function TaskWorkspace({
                         />
                         <button
                           onClick={handleResume}
-                          disabled={!canResume || !resumePrompt.trim() || actionLoading}
+                          disabled={
+                            !canResume ||
+                            (!resumePrompt.trim() && !images.hasImages) ||
+                            images.busy ||
+                            actionLoading
+                          }
                           title={
                             !task.sessionId && isTerminal
                               ? "No session to resume — the agent didn't produce a session ID"

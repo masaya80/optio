@@ -1,3 +1,4 @@
+import { deliverChatImages } from "./chat-images.js";
 import { getAdapter } from "@optio/agent-adapters";
 import type { AgentResult, AgentLogEntry, ExecSession } from "@optio/shared";
 import { shellQuote } from "@optio/shared";
@@ -357,6 +358,7 @@ export async function createLegacySessionChat(
 
     try {
       agentSessionId = (await getSession(sessionId))?.agentSessionId ?? null;
+      await deliverChatImages(session.workspaceId, handle, prompt);
       const result = await executeTurn(fullPrompt, agentSessionId, claim.turn.id);
       completed = result.completed;
       const { fallback } = result;

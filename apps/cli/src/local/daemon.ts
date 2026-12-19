@@ -1,3 +1,4 @@
+import { saveChatImage, pruneChatImages } from "./chat-image.js";
 import { SubagentTracker, subagentFrames } from "./subagent-tracker.js";
 import { listAwsProfiles } from "./aws-profiles.js";
 import { CLAIM_SESSION_ID_RE } from "@optio/shared";
@@ -381,9 +382,11 @@ export async function servePairing(opts: Connection): Promise<void> {
 
   // Between hooks, keep the conversation view current for live sessions.
   if (execute) {
+    pruneChatImages();
     void refreshClaudeCaps();
     void refreshAgentModels();
     probes.push(
+      setInterval(pruneChatImages, 60 * 60_000),
       setInterval(() => void refreshClaudeCaps(), CLAUDE_PROBE_INTERVAL_MS),
       setInterval(() => void refreshAgentModels(), AGENT_MODELS_INTERVAL_MS),
       setInterval(() => {
@@ -437,6 +440,9 @@ export async function servePairing(opts: Connection): Promise<void> {
             error,
           });
           break;
+        case "chat-image":
+          sendRaw({ type: "chat-image-result", requestId: msg.requestId, error });
+          break;
         case "limits-refresh":
           sendRaw({ type: "limits-refresh-result", requestId: msg.requestId, error });
           break;
@@ -489,6 +495,17 @@ export async function servePairing(opts: Connection): Promise<void> {
         return;
       case "transcript-request":
         return answerTranscriptRequest(msg, valid);
+      case "chat-image": {
+        if (!valid()) return;
+        const requestId = msg.requestId;
+        try {
+          const path = saveChatImage(msg.data);
+          send({ type: "chat-image-result", requestId, path });
+        } catch {
+          send({ type: "chat-image-result", requestId, error: "Could not save chat image" });
+        }
+        return;
+      }
       case "limits-refresh":
         return answerLimitsRefresh(msg.requestId, valid);
       case "session-lookup":
@@ -832,6 +849,7 @@ export async function servePairing(opts: Connection): Promise<void> {
           manageDirs: grants().remoteDirs,
           modelProviders: execute,
           refreshLimits: execute,
+          chatImages: execute,
           claimSessions: execute,
           answersQueries: execute,
           awsProfiles: execute ? listAwsProfiles() : [],

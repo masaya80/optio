@@ -1,3 +1,4 @@
+import { deliverChatImages } from "../services/chat-images.js";
 import { BUDGET_RETRY_MS, runBudgetHold } from "../services/usage-budget-service.js";
 import { workCredentialProfile } from "../services/pod-isolation.js";
 import { Worker, Queue } from "bullmq";
@@ -390,6 +391,7 @@ export function startWorkflowWorker() {
         // Start the agent under the run protocol: the start exec returns
         // once the supervisor runs; any API instance can attach to the
         // run's output from here on, and this one does so right away.
+        if (!command) await deliverChatImages(workspaceId, podPool.podHandle(pod), rendered);
         executionAttempted = true;
         const started = await workflowPool.startRunInPod(pod, workflowRunId, agentCommand, env, {
           slotReserved: true,

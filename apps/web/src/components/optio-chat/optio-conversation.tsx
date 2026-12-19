@@ -1,4 +1,6 @@
 "use client";
+import { toast } from "sonner";
+import { useChatImages } from "@/components/chat-images";
 
 import Link from "next/link";
 import { useState, useEffect, useRef, useCallback, type ReactNode } from "react";
@@ -216,9 +218,25 @@ export function OptioConversation({
     }
   }, [input, isOpen, view]);
 
-  const send = () => {
+  const [uploading, setUploading] = useState(false);
+  const images = useChatImages(uploading);
+  const send = async () => {
+    if (images.busy || uploading) return;
     if (dictation.active || !canCompose) return;
-    if (connection.send(input)) {
+    let message = input;
+    if (images.hasImages) {
+      setUploading(true);
+      try {
+        message = await images.attach(message);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "画像を送信できませんでした。");
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
+    if (connection.send(message)) {
+      images.clear();
       setInput("");
       follow.current = true;
     }
@@ -427,7 +445,10 @@ export function OptioConversation({
             dictation.active ? "border-primary/60" : "border-border",
           )}
         >
+          {images.controls}
           <textarea
+            onPaste={images.onPaste}
+            disabled={uploading}
             ref={inputRef}
             aria-label="Message Optio"
             value={input}
@@ -488,7 +509,13 @@ export function OptioConversation({
               title={
                 busy || pending || queuedMessages.length ? "Queue message (Enter)" : "Send (Enter)"
               }
-              disabled={!input.trim() || !canCompose || dictation.active}
+              disabled={
+                (!input.trim() && !images.hasImages) ||
+                uploading ||
+                images.busy ||
+                !canCompose ||
+                dictation.active
+              }
               className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ArrowUp className="h-4 w-4" />

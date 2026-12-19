@@ -2488,6 +2488,7 @@ sealed interface LocalDaemonMessage {
         val awsProfiles: List<String>? = null,
         /** The daemon answers `limits-refresh` (reads Codex's limits on request). */
         val refreshLimits: Boolean? = null,
+        val chatImages: Boolean? = null,
         /** The daemon answers `session-lookup` (finds a session to claim on the machine). */
         val claimSessions: Boolean? = null,
         /**
@@ -2496,6 +2497,13 @@ sealed interface LocalDaemonMessage {
          * gets one answer however many screens watch, or none do.
          */
         val answersQueries: Boolean? = null,
+    ) : LocalDaemonMessage
+
+    @Serializable
+    data class ChatImageResult(
+        val requestId: String,
+        val path: String? = null,
+        val error: String? = null,
     ) : LocalDaemonMessage
 
     @Serializable
@@ -2655,6 +2663,7 @@ sealed interface LocalDaemonMessage {
     object Serializer : DiscriminatedUnionSerializer<LocalDaemonMessage>("dev.optio.core.model.LocalDaemonMessage", "type") {
         override fun decode(tag: String, element: JsonObject, json: Json): LocalDaemonMessage? = when (tag) {
             "hello" -> json.decodeFromJsonElement(Hello.serializer(), element.withoutDiscriminator())
+            "chat-image-result" -> json.decodeFromJsonElement(ChatImageResult.serializer(), element.withoutDiscriminator())
             "limits-refresh-result" -> json.decodeFromJsonElement(LimitsRefreshResult.serializer(), element.withoutDiscriminator())
             "dirs-result" -> json.decodeFromJsonElement(DirsResult.serializer(), element.withoutDiscriminator())
             "session-lookup-result" -> json.decodeFromJsonElement(SessionLookupResult.serializer(), element.withoutDiscriminator())
@@ -2683,6 +2692,7 @@ sealed interface LocalDaemonMessage {
 
         override fun encode(value: LocalDaemonMessage, json: Json): JsonElement = when (value) {
             is Hello -> tagged("hello", json.encodeToJsonElement(Hello.serializer(), value))
+            is ChatImageResult -> tagged("chat-image-result", json.encodeToJsonElement(ChatImageResult.serializer(), value))
             is LimitsRefreshResult -> tagged("limits-refresh-result", json.encodeToJsonElement(LimitsRefreshResult.serializer(), value))
             is DirsResult -> tagged("dirs-result", json.encodeToJsonElement(DirsResult.serializer(), value))
             is SessionLookupResult -> tagged("session-lookup-result", json.encodeToJsonElement(SessionLookupResult.serializer(), value))
@@ -2765,6 +2775,12 @@ sealed interface LocalServerMessage {
     ) : LocalServerMessage
 
     @Serializable
+    data class ChatImage(
+        val requestId: String,
+        val data: String,
+    ) : LocalServerMessage
+
+    @Serializable
     data class TranscriptRequest(
         /** Recheck a claimed history before any later backfill. */
         val claimSession: Boolean? = null,
@@ -2806,6 +2822,7 @@ sealed interface LocalServerMessage {
             "detach" -> json.decodeFromJsonElement(Detach.serializer(), element.withoutDiscriminator())
             "credentials" -> json.decodeFromJsonElement(Credentials.serializer(), element.withoutDiscriminator())
             "limits-refresh" -> json.decodeFromJsonElement(LimitsRefresh.serializer(), element.withoutDiscriminator())
+            "chat-image" -> json.decodeFromJsonElement(ChatImage.serializer(), element.withoutDiscriminator())
             "transcript-request" -> json.decodeFromJsonElement(TranscriptRequest.serializer(), element.withoutDiscriminator())
             "dirs" -> json.decodeFromJsonElement(Dirs.serializer(), element.withoutDiscriminator())
             "session-lookup" -> json.decodeFromJsonElement(SessionLookup.serializer(), element.withoutDiscriminator())
@@ -2822,6 +2839,7 @@ sealed interface LocalServerMessage {
             is Detach -> tagged("detach", json.encodeToJsonElement(Detach.serializer(), value))
             is Credentials -> tagged("credentials", json.encodeToJsonElement(Credentials.serializer(), value))
             is LimitsRefresh -> tagged("limits-refresh", json.encodeToJsonElement(LimitsRefresh.serializer(), value))
+            is ChatImage -> tagged("chat-image", json.encodeToJsonElement(ChatImage.serializer(), value))
             is TranscriptRequest -> tagged("transcript-request", json.encodeToJsonElement(TranscriptRequest.serializer(), value))
             is Dirs -> tagged("dirs", json.encodeToJsonElement(Dirs.serializer(), value))
             is SessionLookup -> tagged("session-lookup", json.encodeToJsonElement(SessionLookup.serializer(), value))

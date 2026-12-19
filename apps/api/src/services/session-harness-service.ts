@@ -1,3 +1,4 @@
+import { deliverChatImages } from "./chat-images.js";
 /** Interactive work runs the same harnesses and MCP environment as other pod work. */
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
@@ -249,6 +250,7 @@ export async function runHarnessSession(
     });
     // Recheck after provisioning, including a policy change during setup.
     if (session.repoUrl) await sessionRepo(session);
+    await deliverChatImages(session.workspaceId, handle, prompt);
     const started = await rt.startRun(handle, { runId: turnId, runDir, script, initialStdin });
     stopRun = async () => {
       await rt.killRun(handle, { runId: turnId, runDir, pid: started.pid, signal: "TERM" });

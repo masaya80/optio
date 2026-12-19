@@ -88,6 +88,7 @@ export interface HostCapabilities {
   modelProviders: boolean;
   /** It refreshes agent limits on request (`limits-refresh`). */
   refreshLimits: boolean;
+  chatImages: boolean;
   /** It answers its terminals' queries itself (`answersQueries`). */
   answersQueries: boolean;
   /** It looks up sessions started outside Optio to claim (`session-lookup`). */
@@ -101,6 +102,7 @@ const CAPABILITY_KEYS: Array<keyof HostCapabilities> = [
   "manageDirs",
   "modelProviders",
   "refreshLimits",
+  "chatImages",
   "answersQueries",
   "claimSessions",
 ];
@@ -635,6 +637,7 @@ export type DaemonReply = Extract<
       | "credentials-result"
       | "dirs-result"
       | "limits-refresh-result"
+      | "chat-image-result"
       | "transcript-backfill"
       | "session-lookup-result";
   }
@@ -648,6 +651,7 @@ export type DaemonReply = Extract<
 const RELAYED_REQUEST_TYPES = new Set([
   "dirs",
   "limits-refresh",
+  "chat-image",
   "transcript-request",
   "session-lookup",
 ]);

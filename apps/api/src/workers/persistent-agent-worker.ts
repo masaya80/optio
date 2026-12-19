@@ -1,3 +1,4 @@
+import { deliverChatImages } from "../services/chat-images.js";
 import { db } from "../db/client.js";
 import { runBudgetHold } from "../services/usage-budget-service.js";
 // Persistent Agent worker — executes one turn for a Persistent Agent.
@@ -359,6 +360,11 @@ export function startPersistentAgentWorker() {
         // Start the agent under the run protocol: the start exec returns
         // once the supervisor runs; any API instance can attach to the
         // turn's output from here on, and this one does so right away.
+        await deliverChatImages(
+          claimedAgent.workspaceId ?? null,
+          podPool.podHandle(pod),
+          renderedPrompt,
+        );
         executionAttempted = true;
         const started = await paPool.startTurnInPod(pod, turn.id, agentCommand, env, {
           initialStdin:
